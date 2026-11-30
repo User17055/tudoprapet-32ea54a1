@@ -63,7 +63,8 @@ export function OlistCatalogPanel({ data, unavailable, onReloaded, busy, onBusyC
         description: `${total} página${total === 1 ? "" : "s"} de produtos e ${listCount} lista${listCount === 1 ? "" : "s"} de preço. Nada foi alterado no site nem na Olist.`,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro inesperado";
+      const reason = error instanceof Error ? error.message : "Erro inesperado";
+      const message = `${current.step}: ${reason}`;
       if (runId && !/Leitura incompleta/.test(message)) {
         await invokeOlistCatalog({ action: "finish", runId, error: message }).catch(() => undefined);
       }

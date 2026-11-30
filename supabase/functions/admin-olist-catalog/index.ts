@@ -413,16 +413,19 @@ Deno.serve(async (req) => {
     if (action === "apply") return await apply(admin, body, auth.auth.userId);
     return errorResponse("Ação inválida", 400);
   } catch (error) {
-    console.error("[admin-olist-catalog]", action, error);
-    const message = error instanceof Error ? error.message : "Erro inesperado";
+    const message = error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : "Erro inesperado";
     // Limite por minuto cheio (o checkout tem prioridade) ou Olist bloqueada:
     // a tela espera o tempo devolvido e repete só este pedido.
     const retryAfterMs = error instanceof OlistRateLimitError
       ? error.waitMs
       : message.includes("API Bloqueada") ? OLIST_BLOCK_WAIT_MS : null;
     if (retryAfterMs !== null) {
+      console.info("[admin-olist-catalog]", action, { runId: body.runId, page: body.page, retryAfterMs });
       return jsonResponse({ ok: false, version: FUNCTIONS_VERSION, retryable: true, retryAfterMs, error: message });
     }
+    console.error("[admin-olist-catalog]", action, { runId: body.runId, page: body.page, listId: body.listId }, error);
     return jsonResponse({ ok: false, version: FUNCTIONS_VERSION, error: message });
   }
 });
