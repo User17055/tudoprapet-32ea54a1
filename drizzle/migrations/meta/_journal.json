@@ -152,8 +152,15 @@
     {
       "idx": 21,
       "version": "7",
+      "when": 1795800677463,
+      "tag": "0021_apply_pr17_pending_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
       "when": 1796050800000,
-      "tag": "0021_publish_olist_catalog",
+      "tag": "0022_publish_olist_catalog",
       "breakpoints": true
     }
   ]
