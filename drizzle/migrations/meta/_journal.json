@@ -148,6 +148,13 @@
       "when": 1795791600000,
       "tag": "0020_olist_price_priority",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796050800000,
+      "tag": "0021_publish_olist_catalog",
+      "breakpoints": true
     }
   ]
 }
