@@ -9,6 +9,7 @@ import {
   getOlistOrderReconciliationDetails,
   getOlistReceivable,
   issueFranchiseInvoiceSafely,
+  isOlistRateLimitError,
   olistCallsPerMinute,
   olistExternalReferenceMatches,
   setOlistCallPriority,
@@ -163,11 +164,18 @@ async function reconcileAsaasPayments(admin: SupabaseClient, token: string) {
     order.name,
     order.orderNumber,
   ]);
-  const importedOrders = await findImportedOlistOrders(allReferences, token);
+  let importedOrders: Awaited<ReturnType<typeof findImportedOlistOrders>>;
+  try {
+    importedOrders = await findImportedOlistOrders(allReferences, token);
+  } catch (scanError) {
+    if (!isOlistRateLimitError(scanError)) throw scanError;
+    return { checked: 0, settled: 0, awaitingImport: 0, failed: 0, rateLimited: true };
+  }
 
   let settled = 0;
   let awaitingImport = 0;
   let failed = 0;
+  let rateLimited = false;
   for (const session of pendingSessions) {
     if (outOfTime()) break;
     const payment = paymentBySession.get(session.id);
@@ -305,6 +313,12 @@ async function reconcileAsaasPayments(admin: SupabaseClient, token: string) {
       if (updateError) throw updateError;
       settled++;
     } catch (entryError) {
+      // Limite de chamadas não é problema da venda: antes, cada venda da fila
+      // falhava em cascata e esperava 6 h; agora a fila continua na próxima rodada.
+      if (isOlistRateLimitError(entryError)) {
+        rateLimited = true;
+        break;
+      }
       if (!(entryError instanceof AwaitingOlistImportError)) failed++;
       const message = entryError instanceof Error ? entryError.message : String(entryError);
       const { error: updateError } = await admin.from("checkout_sessions").update({
@@ -320,7 +334,7 @@ async function reconcileAsaasPayments(admin: SupabaseClient, token: string) {
       console.error(`Ponte Asaas -> Olist pendente para ${session.id}:`, message);
     }
   }
-  return { checked: pendingSessions.length, settled, awaitingImport, failed };
+  return { checked: pendingSessions.length, settled, awaitingImport, failed, rateLimited };
 }
 
 /**
@@ -566,6 +580,18 @@ Deno.serve(async (req) => {
     setOlistCallPriority("background");
     runDeadline = Date.now() + RUN_BUDGET_MS;
     const startedAt = new Date();
+    // Primeiro a baixa das vendas já pagas no Asaas: as etapas seguintes gastavam
+    // o limite compartilhado de chamadas e a ponte nunca chegava a rodar.
+    // Um erro aqui (ex.: Shopify fora do ar) não pode travar as etapas seguintes.
+    let asaasBridge: Awaited<ReturnType<typeof reconcileAsaasPayments>> | { error: string };
+    try {
+      asaasBridge = await reconcileAsaasPayments(admin, token);
+    } catch (bridgeError) {
+      console.error("Ponte Asaas -> Olist:", bridgeError);
+      asaasBridge = {
+        error: bridgeError instanceof Error ? bridgeError.message : String(bridgeError),
+      };
+    }
     const { data: rows, error } = await admin.from("payments")
       .select("id,provider_payment_id,status,due_date")
       .eq("provider", "olist")
@@ -691,7 +717,6 @@ Deno.serve(async (req) => {
       }).eq("id", row.id);
     }
 
-    const asaasBridge = await reconcileAsaasPayments(admin, token);
     const customerInvoices = await issueCustomerInvoices(admin, token);
     const franchiseTwins = await checkFranchiseImportedTwins(admin, token);
     scheduleSalesSync(serviceRole);
