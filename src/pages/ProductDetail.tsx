@@ -16,6 +16,15 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { attrLabel, catalogCategoryHref, HIDDEN_ATTR_KEYS } from "@/lib/catalogFilters";
+import {
   ShoppingBag,
   Loader2,
   ArrowLeft,
@@ -51,8 +60,8 @@ const ProductDetail = () => {
   const [recommended, setRecommended] = useState<ShopifyProduct[]>([]);
   const [customContent, setCustomContent] = useState<{ description: string | null; specifications: string | null } | null>(null);
   const [productDetails, setProductDetails] = useState<{
-    categories: { id: string; name: string; path: string }[];
-    brand: { id: string; name: string } | null;
+    categories: { id: string; name: string; slug: string; path: string }[];
+    brand: { id: string; name: string; slug: string } | null;
     attributes: { key: string; value: string }[];
   }>({ categories: [], brand: null, attributes: [] });
   const addItem = useCartStore((s) => s.addItem);
@@ -201,11 +210,11 @@ const ProductDetail = () => {
         supabase.from("product_content").select("brand_id").eq("shopify_product_id", pid).maybeSingle(),
         // leitura-limitada: atributos de UM produto
         supabase.from("product_attributes").select("attr_key, attr_value").eq("shopify_product_id", pid).order("sort_order"),
-        fetchAllRowsResult("categories", "id, name, parent_id", { orderBy: "id" }),
-        fetchAllRowsResult("brands", "id, name", { orderBy: "id" }),
+        fetchAllRowsResult("categories", "id, name, parent_id, slug", { orderBy: "id" }),
+        fetchAllRowsResult("brands", "id, name, slug", { orderBy: "id" }),
       ]);
-      const allCats = (catsAllRes.data || []) as { id: string; name: string; parent_id: string | null }[];
-      const allBrands = (brandsAllRes.data || []) as { id: string; name: string }[];
+      const allCats = (catsAllRes.data || []) as { id: string; name: string; parent_id: string | null; slug: string }[];
+      const allBrands = (brandsAllRes.data || []) as { id: string; name: string; slug: string }[];
       const linkedIds = ((pcRes.data || []) as { category_id: string }[]).map((r) => r.category_id);
       const buildPath = (id: string): string => {
         const cat = allCats.find((c) => c.id === id);
@@ -224,15 +233,15 @@ const ProductDetail = () => {
       };
       const cats = linkedIds.map((id) => {
         const c = allCats.find((x) => x.id === id);
-        return c ? { id, name: c.name, path: buildPath(id) } : null;
-      }).filter(Boolean) as { id: string; name: string; path: string }[];
+        return c ? { id, name: c.name, slug: c.slug, path: buildPath(id) } : null;
+      }).filter(Boolean) as { id: string; name: string; slug: string; path: string }[];
       const bId = (contentRes.data as { brand_id: string | null } | null)?.brand_id;
       const brand = bId ? allBrands.find((b) => b.id === bId) || null : null;
       const attributes = ((attrsRes.data || []) as { attr_key: string; attr_value: string }[]).map((a) => ({
         key: a.attr_key,
         value: a.attr_value,
       }));
-      setProductDetails({ categories: cats, brand: brand ? { id: brand.id, name: brand.name } : null, attributes });
+      setProductDetails({ categories: cats, brand: brand ? { id: brand.id, name: brand.name, slug: brand.slug } : null, attributes });
     };
     fetchCustomContent();
   }, [product?.node?.id]);
@@ -484,6 +493,20 @@ const ProductDetail = () => {
   };
 
   const descriptionBlocks = parseDescription(customContent?.description || node.description || "");
+
+  // Categoria mais profunda (caminho mais longo) para o breadcrumb e a marca.
+  const leafCategory = productDetails.categories.slice().sort((a, b) => b.path.length - a.path.length)[0] || null;
+  const productBrand = productDetails.brand;
+  // Agrupa valores do mesmo atributo numa linha só (Porte: Pequeno, Médio, Grande).
+  const specGroups = (() => {
+    const map = new Map<string, string[]>();
+    for (const attr of productDetails.attributes) {
+      if (HIDDEN_ATTR_KEYS.has(attr.key)) continue;
+      if (!map.has(attr.key)) map.set(attr.key, []);
+      map.get(attr.key)!.push(attr.value);
+    }
+    return [...map.entries()];
+  })();
   
 
   // Render **bold** and *italic* markers as <strong>/<em>
@@ -510,6 +533,25 @@ const ProductDetail = () => {
     <div className="min-h-screen flex flex-col bg-[#f6f7f9]">
       <Header />
       <main className="container mx-auto flex-1 px-4 py-5 lg:py-8">
+        {leafCategory && (
+          <Breadcrumb className="mb-3">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild><Link to="/catalogo">Catálogo</Link></BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to={catalogCategoryHref(leafCategory)}>{leafCategory.name}</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="line-clamp-1 max-w-[16rem] sm:max-w-sm">{node.title}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        )}
         <button
           type="button"
           // Volta para de onde o cliente veio (busca/catálogo); só cai no catálogo
@@ -641,7 +683,15 @@ const ProductDetail = () => {
 
           {/* Buy Box */}
           <div className="space-y-5 rounded-3xl border border-border/70 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:p-6">
-            <div>
+            <div className="space-y-1.5">
+              {productBrand && (
+                <Link
+                  to={`/catalogo?marca=${encodeURIComponent(productBrand.slug)}`}
+                  className="inline-block text-xs font-bold uppercase tracking-wide text-primary hover:underline"
+                >
+                  {productBrand.name}
+                </Link>
+              )}
               <h1 className="font-display font-900 text-2xl lg:text-3xl leading-tight">
                 {node.title}
               </h1>
@@ -873,6 +923,27 @@ const ProductDetail = () => {
             )}
           </div>
         </section>
+
+        {/* Ficha técnica */}
+        {specGroups.length > 0 && (
+          <section className="mt-6 max-w-4xl rounded-3xl border border-border/70 bg-white p-5 shadow-sm lg:p-8">
+            <div className="mb-6 flex items-center gap-3">
+              <div className="h-10 w-1.5 rounded-full bg-primary" />
+              <h2 className="font-display font-900 text-2xl lg:text-3xl">Ficha técnica</h2>
+            </div>
+            <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+              {specGroups.map(([key, values]) => (
+                <div
+                  key={key}
+                  className="flex justify-between gap-4 border-b border-border/70 py-3 text-base"
+                >
+                  <dt className="text-foreground/60">{attrLabel(key)}</dt>
+                  <dd className="text-right font-semibold text-foreground">{values.join(", ")}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
         {/* Recommended products */}
         {visibleRecommended.length > 0 && (
