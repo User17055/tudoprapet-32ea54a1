@@ -530,7 +530,7 @@ const ProductDetail = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f7f9]">
+    <div className="min-h-screen flex flex-col bg-white">
       <Header />
       <main className="container mx-auto flex-1 px-4 py-5 lg:py-8">
         {leafCategory && (
@@ -564,7 +564,7 @@ const ProductDetail = () => {
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_430px] lg:gap-8">
           {/* Gallery */}
-          <div className="rounded-3xl border border-border/70 bg-white p-3 shadow-sm sm:p-5">
+          <div className="lg:pr-8">
             {/* Mobile: Carousel */}
             <div className="lg:hidden">
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-white">
@@ -682,7 +682,7 @@ const ProductDetail = () => {
           </div>
 
           {/* Buy Box */}
-          <div className="space-y-5 rounded-3xl border border-border/70 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:p-6">
+          <div className="space-y-5 rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-24 lg:p-6">
             <div className="space-y-1.5">
               {productBrand && (
                 <Link
@@ -869,7 +869,7 @@ const ProductDetail = () => {
         </div>
 
         {/* Description section */}
-        <section className="mt-10 max-w-4xl rounded-3xl border border-border/70 bg-white p-5 shadow-sm lg:mt-12 lg:p-8">
+        <section className="mt-10 max-w-4xl border-t border-border pt-8 lg:mt-12">
           <div>
             <div className="flex items-center gap-3 mb-6">
               <div className="h-10 w-1.5 bg-primary rounded-full" />
@@ -926,7 +926,7 @@ const ProductDetail = () => {
 
         {/* Ficha técnica */}
         {specGroups.length > 0 && (
-          <section className="mt-6 max-w-4xl rounded-3xl border border-border/70 bg-white p-5 shadow-sm lg:p-8">
+          <section className="mt-10 max-w-4xl border-t border-border pt-8 lg:mt-12">
             <div className="mb-6 flex items-center gap-3">
               <div className="h-10 w-1.5 rounded-full bg-primary" />
               <h2 className="font-display font-900 text-2xl lg:text-3xl">Ficha técnica</h2>
