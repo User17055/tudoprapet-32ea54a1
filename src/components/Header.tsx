@@ -110,18 +110,25 @@ export const Header = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Mantém na barra o termo que está valendo no catálogo (?busca=); nas demais
+  // páginas a barra fica limpa. É o que deixa a busca "salva" ali em cima.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setSearch(location.pathname === "/catalogo" ? params.get("busca") ?? "" : "");
+  }, [location.pathname, location.search]);
+
   useEffect(() => {
     const term = search.trim();
-    if (term.length < 2) {
+    // A prévia só busca quando está aberta (digitando/focado), nunca ao semear o
+    // termo da URL — senão o dropdown abriria sozinho a cada abertura do catálogo.
+    if (!searchPreviewOpen || term.length < 2) {
       setSearchResults([]);
       setSearchLoading(false);
-      setSearchPreviewOpen(false);
       return;
     }
 
     let cancelled = false;
     setSearchLoading(true);
-    setSearchPreviewOpen(true);
 
     const timer = window.setTimeout(async () => {
       try {
@@ -170,22 +177,19 @@ export const Header = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [search, audienceMap, isFranchisee, blockedVariantIds]);
+  }, [search, searchPreviewOpen, audienceMap, isFranchisee, blockedVariantIds]);
 
   const handleSearch = () => {
     if (search.trim()) {
       navigate(`/catalogo?busca=${encodeURIComponent(search.trim())}`);
-      setSearch("");
       setSearchPreviewOpen(false);
     }
   };
 
   const closeSearchPreview = () => setSearchPreviewOpen(false);
 
-  const openProduct = () => {
-    setSearch("");
-    closeSearchPreview();
-  };
+  // Ao abrir produto/sugestão a barra é resincronizada pela URL (efeito acima).
+  const openProduct = () => closeSearchPreview();
 
   const renderSearchPreview = () => {
     if (!searchPreviewOpen || search.trim().length < 2) return null;
@@ -395,7 +399,10 @@ export const Header = () => {
                   type="search"
                   enterKeyHint="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSearchPreviewOpen(e.target.value.trim().length >= 2);
+            }}
             onFocus={() => {
               if (search.trim().length >= 2) setSearchPreviewOpen(true);
             }}
@@ -473,7 +480,10 @@ export const Header = () => {
                     type="search"
                     enterKeyHint="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSearchPreviewOpen(e.target.value.trim().length >= 2);
+            }}
             onFocus={() => {
               if (search.trim().length >= 2) setSearchPreviewOpen(true);
             }}

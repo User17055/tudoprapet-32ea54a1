@@ -510,12 +510,15 @@ const ProductDetail = () => {
     <div className="min-h-screen flex flex-col bg-[#f6f7f9]">
       <Header />
       <main className="container mx-auto flex-1 px-4 py-5 lg:py-8">
-        <Link
-          to="/"
+        <button
+          type="button"
+          // Volta para de onde o cliente veio (busca/catálogo); só cai no catálogo
+          // quando o produto foi aberto direto por link, sem histórico no app.
+          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/catalogo"))}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-6 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" /> Voltar para a loja
-        </Link>
+          <ArrowLeft className="h-4 w-4" /> Voltar
+        </button>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_430px] lg:gap-8">
           {/* Gallery */}
@@ -826,13 +829,13 @@ const ProductDetail = () => {
             </div>
 
             {descriptionBlocks.length > 0 ? (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 {descriptionBlocks.map((block, idx) => {
                   if (block.type === "heading") {
                     return (
                       <h3
                         key={idx}
-                        className="font-display font-900 text-lg lg:text-xl text-foreground mt-6 first:mt-0"
+                        className="font-display font-900 text-xl lg:text-2xl text-foreground mt-8 first:mt-0"
                       >
                         {renderInline(block.text)}
                       </h3>
@@ -840,13 +843,13 @@ const ProductDetail = () => {
                   }
                   if (block.type === "list") {
                     return (
-                      <ul key={idx} className="space-y-2.5">
+                      <ul key={idx} className="space-y-3">
                         {block.items.map((item, i) => (
                           <li
                             key={i}
-                            className="flex items-start gap-3 text-base text-foreground/80 leading-relaxed"
+                            className="flex items-start gap-3 text-base lg:text-[17px] text-foreground/90 leading-[1.7]"
                           >
-                            <Check className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                            <Check className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
                             <span>{renderInline(item)}</span>
                           </li>
                         ))}
@@ -856,7 +859,7 @@ const ProductDetail = () => {
                   return (
                     <p
                       key={idx}
-                      className="text-base leading-relaxed text-foreground/80"
+                      className="text-base lg:text-[17px] leading-[1.7] text-foreground/90"
                     >
                       {renderInline(block.text)}
                     </p>
