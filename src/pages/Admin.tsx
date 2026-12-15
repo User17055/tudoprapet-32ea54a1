@@ -130,7 +130,8 @@ type SectionId =
   | "sync"
   | "maintenance"
   | "conference"
-  | "franquia";
+  | "franquia"
+  | "franchise-debts";
 
 interface SectionDef {
   id: SectionId;
