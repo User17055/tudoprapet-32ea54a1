@@ -19,6 +19,7 @@ export const OLIST_RECEIVABLE_SETTLE_URL = "https://api.tiny.com.br/api2/conta.r
 export const OLIST_ORDER_STATUS_URL = "https://api.tiny.com.br/api2/pedido.alterar.situacao.php";
 export const OLIST_INVOICE_LAUNCH_RECEIVABLES_URL =
   "https://api.tiny.com.br/api2/nota.fiscal.lancar.contas.php";
+export const OLIST_CONTACTS_SEARCH_URL = "https://api.tiny.com.br/api2/contatos.pesquisa.php";
 
 /** Marca gravada em `obs` de todo pedido de franquia criado pelo site. */
 export const FRANCHISE_ORDER_MARKER = "Pedido de franquia TudoPraPet";
@@ -700,6 +701,108 @@ export async function findOlistReceivableByDocument(
     amount: Number(account.valor),
     balance: Number(account.saldo),
   };
+}
+
+/** Conta a receber de um cliente, como vem da pesquisa (inclui avulsas). */
+export interface OlistCustomerReceivable {
+  id: string;
+  clientName: string;
+  historico: string;
+  documentNumber: string | null;
+  bankNumber: string | null;
+  /** situacao da Olist: aberto | pago | parcial | cancelado. */
+  status: string;
+  dueDate: string | null;
+  issueDate: string | null;
+  amount: number;
+  balance: number;
+}
+
+/** Converte a data dd/mm/yyyy da Olist para ISO yyyy-mm-dd (ou null). */
+export function olistDateToIso(value: unknown): string | null {
+  const match = String(value ?? "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : null;
+}
+
+/** Status da franquia para uma conta avulsa, a partir da situacao da Olist. */
+export function avulsaReceivableStatus(
+  situacao: string,
+  dueDateIso: string | null,
+  todayIso: string,
+): "received" | "processing" | "overdue" | "pending" {
+  const status = situacao.toLowerCase();
+  if (status === "pago") return "received";
+  if (status === "parcial") return "processing";
+  if (dueDateIso && dueDateIso < todayIso) return "overdue";
+  return "pending";
+}
+
+/**
+ * Contato da Olist localizado pelo CNPJ/CPF. A pesquisa exige o campo `pesquisa`
+ * (nome ou código), então mandamos o nome e confirmamos pelo cpf_cnpj exato da
+ * resposta, para nunca pegar um homônimo.
+ */
+export async function findOlistContactByCnpj(
+  cpfCnpj: string,
+  name: string,
+  token: string,
+): Promise<{ id: string; name: string } | null> {
+  const digits = cpfCnpj.replace(/\D/g, "");
+  if (!digits) return null;
+  const payload = await olistPost(OLIST_CONTACTS_SEARCH_URL, token, {
+    pesquisa: truncate(name || digits, 100),
+    cpf_cnpj: digits,
+  });
+  if (Number(payload?.retorno?.codigo_erro) === 20) return null;
+  for (const entry of payload?.retorno?.contatos ?? []) {
+    const contact = entry?.contato ?? entry;
+    if (String(contact?.cpf_cnpj || "").replace(/\D/g, "") === digits && contact?.nome) {
+      return { id: String(contact.id), name: String(contact.nome) };
+    }
+  }
+  return null;
+}
+
+/**
+ * Todas as contas a receber de um cliente, pela pesquisa por nome_cliente (a API
+ * não filtra por CNPJ). Pagina até `maxPages` para não varrer históricos enormes.
+ * Inclui as contas avulsas lançadas direto na Olist.
+ */
+export async function listOlistReceivablesByClientName(
+  clientName: string,
+  token: string,
+  maxPages = 3,
+): Promise<OlistCustomerReceivable[]> {
+  const name = clientName.trim();
+  if (!name) return [];
+  const out: OlistCustomerReceivable[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const payload = await olistPost(OLIST_RECEIVABLE_SEARCH_URL, token, {
+      nome_cliente: truncate(name, 100),
+      pagina: String(page),
+    });
+    if (Number(payload?.retorno?.codigo_erro) === 20) break;
+    const contas = payload?.retorno?.contas ?? [];
+    for (const entry of contas) {
+      const conta = entry?.conta ?? entry;
+      if (!conta?.id) continue;
+      out.push({
+        id: String(conta.id),
+        clientName: String(conta.nome_cliente || ""),
+        historico: String(conta.historico || ""),
+        documentNumber: conta.numero_doc ? String(conta.numero_doc) : null,
+        bankNumber: conta.numero_banco ? String(conta.numero_banco) : null,
+        status: String(conta.situacao || "aberto").toLowerCase(),
+        dueDate: olistDateToIso(conta.data_vencimento),
+        issueDate: olistDateToIso(conta.data_emissao),
+        amount: Number(conta.valor) || 0,
+        balance: Number(conta.saldo) || 0,
+      });
+    }
+    const totalPages = Number(payload?.retorno?.numero_paginas || 1);
+    if (!contas.length || !Number.isFinite(totalPages) || page >= totalPages) break;
+  }
+  return out;
 }
 
 export async function createOlistReceivable(

@@ -1,6 +1,8 @@
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   assertSingleOlistReceivable,
+  avulsaReceivableStatus,
+  olistDateToIso,
   buildOlistFranchiseOrder,
   findOlistOrderByEcommerceNumber,
   OlistDuplicateReceivableError,
@@ -21,6 +23,20 @@ import {
 
 Deno.test("normaliza SKU sem remover pontuacao significativa", () => {
   assertEquals(normalizeSku("  ab-12.3 "), "AB-12.3");
+});
+
+Deno.test("converte data dd/mm/yyyy da Olist para ISO", () => {
+  assertEquals(olistDateToIso("10/12/2026"), "2026-12-10");
+  assertEquals(olistDateToIso(""), null);
+  assertEquals(olistDateToIso("2026-12-10"), null);
+});
+
+Deno.test("status da conta avulsa: pago, parcial, vencido e em aberto", () => {
+  assertEquals(avulsaReceivableStatus("pago", "2026-12-01", "2026-12-15"), "received");
+  assertEquals(avulsaReceivableStatus("parcial", "2026-12-01", "2026-12-15"), "processing");
+  assertEquals(avulsaReceivableStatus("aberto", "2026-12-10", "2026-12-15"), "overdue");
+  assertEquals(avulsaReceivableStatus("aberto", "2026-12-20", "2026-12-15"), "pending");
+  assertEquals(avulsaReceivableStatus("aberto", null, "2026-12-15"), "pending");
 });
 
 Deno.test("relaciona o numero Shopify com ou sem cerquilha", () => {

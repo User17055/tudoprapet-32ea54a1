@@ -29,6 +29,8 @@ interface FranchisePayment {
   providerPaymentId: string | null;
   receivablePending?: boolean;
   createdAt: string;
+  source?: string;
+  description?: string | null;
 }
 
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -118,6 +120,7 @@ export default function FranchisePayments() {
             <div className="mt-8 grid gap-4">
               {payments.map((payment) => {
                 const status = STATUS[payment.status] || { label: payment.status || "Em aberto", className: "" };
+                const isAvulsa = payment.source === "olist-avulsa";
                 const canPay = Boolean(payment.paymentUrl) && !["received", "paid", "cancelled"].includes(payment.status);
                 return (
                   <Card key={payment.id} className="overflow-hidden">
@@ -126,9 +129,16 @@ export default function FranchisePayments() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <ReceiptText className="h-5 w-5 text-primary" />
-                            <h2 className="font-display text-lg font-bold">Pedido Olist {payment.orderNumber ? `#${payment.orderNumber}` : "em processamento"}</h2>
+                            <h2 className="font-display text-lg font-bold">
+                              {isAvulsa
+                                ? `Cobrança avulsa${payment.invoiceNumber ? ` ${payment.invoiceNumber}` : ""}`
+                                : `Pedido Olist ${payment.orderNumber ? `#${payment.orderNumber}` : "em processamento"}`}
+                            </h2>
                             <Badge variant="outline" className={status.className}>{status.label}</Badge>
                           </div>
+                          {isAvulsa && payment.description && (
+                            <p className="mt-1 text-sm text-muted-foreground">{payment.description}</p>
+                          )}
                           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                             <div><span className="block text-xs text-muted-foreground">Valor</span><strong className="text-base">{money(payment.amount, payment.currency)}</strong></div>
                             <div><span className="block text-xs text-muted-foreground">Vencimento</span><strong className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{date(payment.dueDate)}</strong></div>
@@ -145,7 +155,9 @@ export default function FranchisePayments() {
                           </div>
                         </div>
                         <div className="md:min-w-56">
-                          {canPay ? (
+                          {isAvulsa ? (
+                            <p className="text-center text-xs text-muted-foreground md:text-right">Lançada na Olist</p>
+                          ) : canPay ? (
                             <Button className="w-full" asChild>
                               <a href={payment.paymentUrl!} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Pagar boleto ou Pix</a>
                             </Button>
