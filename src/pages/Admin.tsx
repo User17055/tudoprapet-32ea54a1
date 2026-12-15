@@ -71,6 +71,7 @@ import CategoriesTab from "./admin/CategoriesTab";
 import FeaturedTab from "./admin/FeaturedTab";
 import RetiradaTab from "./admin/RetiradaTab";
 import FranquiaTab from "./admin/FranquiaTab";
+import { FranchiseReceivablesDialog } from "@/components/admin/FranchiseReceivablesDialog";
 import VariationsTab from "./admin/VariationsTab";
 import OrdersTab from "./admin/OrdersTab";
 import SyncTab from "./admin/SyncTab";
@@ -1838,6 +1839,9 @@ function UsersTab() {
                             >
                               <Store className="h-3.5 w-3.5" />
                             </Button>
+                            {p.is_franchisee && (
+                              <FranchiseReceivablesDialog userId={p.user_id} label={p.name || p.email || "Franquia"} />
+                            )}
                           </>
                         )}
                       </div>
