@@ -82,7 +82,7 @@ export default function SyncTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">Sincronização de código</h2>
           <p className="text-sm text-muted-foreground">

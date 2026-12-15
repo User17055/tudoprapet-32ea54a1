@@ -52,6 +52,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Wallet,
 
   type LucideIcon,
 } from "lucide-react";
@@ -72,6 +73,7 @@ import FeaturedTab from "./admin/FeaturedTab";
 import RetiradaTab from "./admin/RetiradaTab";
 import FranquiaTab from "./admin/FranquiaTab";
 import { FranchiseReceivablesDialog } from "@/components/admin/FranchiseReceivablesDialog";
+import FranchiseDebtsTab from "./admin/FranchiseDebtsTab";
 import VariationsTab from "./admin/VariationsTab";
 import OrdersTab from "./admin/OrdersTab";
 import SyncTab from "./admin/SyncTab";
@@ -145,6 +147,7 @@ const NAV_GROUPS: { label: string; items: SectionDef[] }[] = [
       { id: "overview", label: "Visão geral", description: "Indicadores e atalhos da operação", icon: LayoutDashboard, component: OverviewTab },
       { id: "administrators", label: "Administradores", description: "Cadastre e gerencie os acessos ao painel", icon: ShieldCheck, component: AdministratorsTab },
       { id: "olist", label: "Revisão Olist", description: "Notas, baixas, boletos, preço de franquia e automações", icon: ClipboardCheck, component: OlistReviewTab },
+      { id: "franchise-debts", label: "Franquias devendo", description: "Cobranças em aberto e vencidas por franquia", icon: Wallet, component: FranchiseDebtsTab },
     ],
   },
   {
