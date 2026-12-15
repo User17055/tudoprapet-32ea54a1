@@ -597,7 +597,10 @@ Deno.serve(async (req) => {
       .eq("provider", "olist")
       .in("status", ["pending", "processing", "confirmed", "overdue"])
       .not("provider_payment_id", "is", null)
-      .order("created_at", { ascending: true })
+      // Rodízio por updated_at (trigger payments_updated_at carimba a cada UPDATE):
+      // ordenar por created_at travava a janela de 15 nos boletos mais antigos em
+      // aberto e boletos pagos recentes nunca eram conferidos na Olist.
+      .order("updated_at", { ascending: true })
       .limit(15);
     if (error) throw error;
 
@@ -654,6 +657,10 @@ Deno.serve(async (req) => {
       } catch (entryError) {
         failed++;
         console.error(`Falha ao conciliar conta Olist ${row.provider_payment_id}:`, entryError);
+        // Toca updated_at para a conta que falhou ir ao fim do rodízio em vez de
+        // segurar um dos 15 slots a cada rodada (ela volta quando for a mais antiga).
+        await admin.from("payments").update({ updated_at: new Date().toISOString() })
+          .eq("id", row.id);
       }
     }
     // Antes da fila de NF-e: a franquia que ganhar a cobrança aqui já entra nela.
