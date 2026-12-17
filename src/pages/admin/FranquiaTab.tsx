@@ -296,7 +296,7 @@ function AudiencePanel() {
         ) : filtered.length === 0 ? (
           <p className="py-8 text-center text-muted-foreground">Nenhum produto.</p>
         ) : (
-          <Table className="[&_th]:h-9 [&_td]:py-2.5">
+          <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
@@ -317,7 +317,7 @@ function AudiencePanel() {
                 const img = p.node.images.edges[0]?.node;
                 return (
                   <TableRow key={p.node.id}>
-                    <TableCell>
+                    <TableCell data-label="Selecionar">
                       <Checkbox
                         checked={selectedIds.has(p.node.id)}
                         onCheckedChange={(checked) => toggleSelected(p.node.id, checked === true)}
@@ -325,7 +325,7 @@ function AudiencePanel() {
                         disabled={bulkSaving}
                       />
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell data-label="Produto" className="font-medium">
                       <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
                           {img ? (
@@ -344,7 +344,7 @@ function AudiencePanel() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Visível para">
                       <div className="flex items-center gap-2">
                         <Select
                           value={current ?? HIDDEN_AUDIENCE_VALUE}
@@ -734,7 +734,7 @@ function FranchisePricesPanel() {
           ) : variantRows.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">Nenhum produto neste filtro.</p>
           ) : (
-            <Table className="[&_th]:h-9 [&_td]:py-2.5">
+            <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
               <TableHeader>
                 <TableRow>
                   <TableHead>Produto</TableHead>
@@ -756,7 +756,7 @@ function FranchisePricesPanel() {
                   const productImage = product.node.images.edges[0]?.node;
                   return (
                     <TableRow key={`${product.node.id}-${variant.id}`}>
-                      <TableCell>
+                      <TableCell data-label="Produto">
                         <div className="flex min-w-[220px] items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                             {productImage ? <img src={productImage.url} alt={productImage.altText || product.node.title} className="h-full w-full object-cover" loading="lazy" /> : <Package className="h-5 w-5 text-muted-foreground" />}
@@ -764,16 +764,16 @@ function FranchisePricesPanel() {
                           <span className="font-medium line-clamp-2">{product.node.title}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold", registeredPrice ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
                           <span className={cn("h-1.5 w-1.5 rounded-full", registeredPrice ? "bg-emerald-500" : "bg-amber-500")} />
                           {registeredPrice ? "Cadastrado" : "Não cadastrado"}
                         </span>
                       </TableCell>
-                      <TableCell>{displayedVariant?.title || "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{customerPrice === null ? "—" : `R$ ${customerPrice.toFixed(2)}`}</TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">{customerPrice === null ? "—" : `R$ ${(customerPrice / 2).toFixed(2)}`}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Variante">{displayedVariant?.title || "—"}</TableCell>
+                      <TableCell data-label="Valor base" className="text-right tabular-nums">{customerPrice === null ? "—" : `R$ ${customerPrice.toFixed(2)}`}</TableCell>
+                      <TableCell data-label="Custo estimado" className="text-right tabular-nums text-muted-foreground">{customerPrice === null ? "—" : `R$ ${(customerPrice / 2).toFixed(2)}`}</TableCell>
+                      <TableCell data-label="Preço franquia" className="text-right">
                         {registeredPrice ? editingVariantId === registeredPrice.shopify_variant_id ? (
                           <div className="ml-auto flex w-36 items-center gap-2">
                             <span className="text-sm text-muted-foreground">R$</span>
@@ -781,7 +781,7 @@ function FranchisePricesPanel() {
                           </div>
                         ) : <span className="font-bold text-emerald-600 tabular-nums">R$ {registeredPrice.price.toFixed(2)}</span> : "—"}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Ações" className="text-right">
                         {registeredPrice ? (
                           <div className="flex justify-end">
                             {editingVariantId === registeredPrice.shopify_variant_id ? <>

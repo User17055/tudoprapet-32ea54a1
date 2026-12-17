@@ -266,7 +266,7 @@ export default function ConferenceTab() {
             <p className="py-16 text-center text-sm text-muted-foreground">Nenhum produto encontrado.</p>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="admin-cards-sm">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Produto</TableHead>
@@ -284,7 +284,7 @@ export default function ConferenceTab() {
                     const currency = row.variant.price.currencyCode || "BRL";
                     return (
                       <TableRow key={row.variant.id}>
-                        <TableCell className="min-w-[280px]">
+                        <TableCell data-label="Produto" className="min-w-[280px]">
                           <div className="flex items-center gap-3">
                             <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                               {row.image ? (
@@ -299,26 +299,26 @@ export default function ConferenceTab() {
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="min-w-36">{row.variant.title === "Default Title" ? "Produto único" : row.variant.title}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
+                        <TableCell data-label="Variação" className="min-w-36">{row.variant.title === "Default Title" ? "Produto único" : row.variant.title}</TableCell>
+                        <TableCell data-label="Valor de venda" className="whitespace-nowrap text-right">
                           {compareAt > salePrice && (
                             <span className="mr-2 text-xs text-muted-foreground line-through">{money(compareAt, currency)}</span>
                           )}
                           <span className="font-semibold">{money(salePrice, currency)}</span>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
+                        <TableCell data-label="Valor para assinante" className="whitespace-nowrap text-right">
                           {row.subscriberPrice === null ? (
                             <span className="text-xs font-medium text-amber-700">Não configurado</span>
                           ) : (
                             <span className="font-semibold text-blue-700">{money(row.subscriberPrice, currency)}</span>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Visibilidade">
                           <Badge variant="outline" className={visibilityClass(row.audience)}>
                             {visibilityLabel(row.audience)}
                           </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Disponibilidade">
                           <Badge
                             variant="outline"
                             className={row.variant.availableForSale

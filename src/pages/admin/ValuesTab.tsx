@@ -934,7 +934,7 @@ export default function ValuesTab() {
           ) : (
             <>
               <div className="overflow-x-auto">
-              <Table>
+              <Table className="admin-cards-sm">
                 <TableHeader className="sticky top-0 z-10 bg-background"><TableRow>
                   <TableHead className="w-10">
                     <Checkbox
@@ -970,14 +970,14 @@ export default function ValuesTab() {
                   const subscriberDates = priceDates.subscriber.get(row.variant.id);
                   return (
                     <TableRow key={row.variant.id} data-state={selected.has(row.variant.id) ? "selected" : undefined}>
-                      <TableCell>
+                      <TableCell data-label="Selecionar">
                         <Checkbox
                           checked={selected.has(row.variant.id)}
                           onCheckedChange={(checked) => toggleSelected([row.variant.id], checked === true)}
                           aria-label={`Selecionar ${row.productTitle}`}
                         />
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-3">
+                      <TableCell data-label="Produto"><div className="flex items-center gap-3">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
                           {row.image ? <img src={row.image.url} alt="" className="h-full w-full object-cover" /> : <Package className="h-5 w-5 text-muted-foreground" />}
                         </div>
@@ -989,7 +989,7 @@ export default function ValuesTab() {
                           {draft && <Button size="sm" disabled={savingId === row.variant.id} onClick={() => saveRow(row)}>Salvar valores</Button>}
                         </div>
                       </div></TableCell>
-                      <TableCell>
+                      <TableCell data-label="Custo Olist">
                         <Input inputMode="decimal" aria-label={`Custo de ${row.productTitle}`} placeholder="Sem valor" value={draft?.cost ?? (displayedCost == null ? "" : decimal(displayedCost))} onChange={event => setDraft(row.variant.id, "cost", event.target.value)} className="h-10 tabular-nums" />
                         {productCost?.previous_cost !== null && productCost?.previous_cost !== undefined ? (
                           <p className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${productCost.cost > productCost.previous_cost ? "text-red-700" : "text-emerald-700"}`}>
@@ -1003,30 +1003,30 @@ export default function ValuesTab() {
                         />
                         <OlistReference label="Olist" value={olistProduct?.cost ?? null} site={displayedCost} missing={olistData && row.variant.sku?.trim() ? (olistProduct ? "Olist sem custo" : comparison?.ambiguous ? "SKU ambíguo na Olist" : "Fora do catálogo da Olist") : null} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Preço-base (Shopify)">
                         <Input inputMode="decimal" aria-label={`Venda Shopify de ${row.productTitle}`} placeholder="Sem valor" value={draft?.shopify ?? (displayedShopifyPrice == null ? "" : decimal(displayedShopifyPrice))} onChange={event => setDraft(row.variant.id, "shopify", event.target.value)} className="h-10 tabular-nums" />
                         <PriceMetrics value={displayedShopifyPrice} cost={displayedCost} />
                         <p className="text-xs text-muted-foreground">Preço-base da Shopify</p>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Assinante">
                         <Input inputMode="decimal" aria-label={`Clube de ${row.productTitle}`} placeholder="Sem valor" value={draft?.subscriber ?? (subscriber == null ? "" : decimal(subscriber))} onChange={event => setDraft(row.variant.id, "subscriber", event.target.value)} className="h-10 tabular-nums" />
                         <PriceMetrics value={subscriber ?? null} cost={displayedCost} referenceMatches={subscriber != null && subscriber === comparison?.subscriberList} />
                         <ValueDates changedAt={subscriberDates?.changedAt ?? subscriberDates?.createdAt ?? null} />
                         {olistLists.subscriber && <OlistReference label={`Lista ${olistLists.subscriber.name}`} value={comparison?.subscriberList ?? null} site={subscriber ?? null} />}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Valor do Cliente">
                         <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">R$</span><Input type="text" inputMode="decimal" className="h-10 pl-10 pr-9 font-medium tabular-nums" placeholder="Usa o preço da Shopify" value={draft?.customer ?? (customerSaved !== undefined ? decimal(customerSaved) : "")} onFocus={(event) => event.currentTarget.select()} onChange={(event) => setDraft(row.variant.id, "customer", event.target.value)} aria-label={`Valor do Cliente de ${row.productTitle}`} /></div>
                         <PriceMetrics value={customerValue ?? displayedShopifyPrice} cost={displayedCost} normalSale />
                         <OlistReference label="Venda Olist" value={olistSale} site={customerSaved ?? displayedShopifyPrice} />
                         {customerSaved !== undefined && <p className="mt-1 text-[11px] text-muted-foreground">Substitui o preço da Shopify. Apague o campo para voltar ao preço da loja.</p>}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Franquia">
                         <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">R$</span><Input type="text" inputMode="decimal" className="h-10 pl-10 pr-9 font-medium tabular-nums" placeholder="Digite o valor" value={draft?.franchise ?? (franchise ? decimal(franchise.price) : "")} onFocus={(event) => event.currentTarget.select()} onChange={(event) => setDraft(row.variant.id, "franchise", event.target.value)} aria-label={`Valor da Franquia de ${row.productTitle}`} /></div>
                         <PriceMetrics value={franchiseValue} cost={displayedCost} referenceMatches={franchiseValue != null && franchiseValue === comparison?.franchiseList} />
                         <ValueDates changedAt={franchiseDates?.changedAt ?? franchiseDates?.createdAt ?? null} />
                         {olistLists.franchise && <OlistReference label={`Lista ${olistLists.franchise.name}`} value={comparison?.franchiseList ?? null} site={franchise?.price ?? null} />}
                       </TableCell>
-                      <TableCell><div className="flex gap-2">
+                      <TableCell data-label="Ações"><div className="flex gap-2">
                         <Button
                           size="icon"
                           variant="ghost"
@@ -1146,16 +1146,16 @@ export default function ValuesTab() {
                   <p className="mt-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nenhuma alteração de custo registrada ainda. O histórico começa na próxima sincronização com a Olist.</p>
                 ) : (
                   <div className="mt-2 overflow-hidden rounded-lg border">
-                    <Table>
+                    <Table className="admin-cards-sm">
                       <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Anterior</TableHead><TableHead>Novo custo</TableHead><TableHead>Variação</TableHead></TableRow></TableHeader>
                       <TableBody>{costHistory.map((entry) => {
                         const change = entry.old_cost && entry.old_cost > 0 ? (entry.new_cost / entry.old_cost - 1) * 100 : null;
                         return (
                           <TableRow key={entry.id}>
-                            <TableCell className="whitespace-nowrap text-xs">{new Date(entry.changed_at).toLocaleString("pt-BR")}</TableCell>
-                            <TableCell>{entry.old_cost === null ? "Primeiro registro" : money(entry.old_cost)}</TableCell>
-                            <TableCell className="font-medium">{money(entry.new_cost)}</TableCell>
-                            <TableCell className={change !== null && change > 0 ? "font-medium text-red-700" : "font-medium text-emerald-700"}>
+                            <TableCell data-label="Data" className="whitespace-nowrap text-xs">{new Date(entry.changed_at).toLocaleString("pt-BR")}</TableCell>
+                            <TableCell data-label="Anterior">{entry.old_cost === null ? "Primeiro registro" : money(entry.old_cost)}</TableCell>
+                            <TableCell data-label="Novo custo" className="font-medium">{money(entry.new_cost)}</TableCell>
+                            <TableCell data-label="Variação" className={change !== null && change > 0 ? "font-medium text-red-700" : "font-medium text-emerald-700"}>
                               {change === null ? "—" : `${change > 0 ? "+" : ""}${formatPercentage(change)}`}
                             </TableCell>
                           </TableRow>
@@ -1172,14 +1172,14 @@ export default function ValuesTab() {
                   <p className="mt-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nenhuma mudança registrada. O registro começa com a publicação de 26/11/2026.</p>
                 ) : (
                   <div className="mt-2 overflow-hidden rounded-lg border">
-                    <Table>
+                    <Table className="admin-cards-sm">
                       <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Valor</TableHead><TableHead>Anterior</TableHead><TableHead>Novo</TableHead></TableRow></TableHeader>
                       <TableBody>{valueHistory.map((entry) => (
                         <TableRow key={entry.id}>
-                          <TableCell className="whitespace-nowrap text-xs">{new Date(entry.changed_at).toLocaleString("pt-BR")}</TableCell>
-                          <TableCell className="text-xs">{entry.kind === "franchise" ? "Franquia" : entry.kind === "subscriber" ? "Assinante" : "Valor do Cliente"}</TableCell>
-                          <TableCell>{entry.old_value === null ? "—" : money(entry.old_value)}</TableCell>
-                          <TableCell className="font-medium">{entry.new_value === null ? "Removido" : money(entry.new_value)}</TableCell>
+                          <TableCell data-label="Data" className="whitespace-nowrap text-xs">{new Date(entry.changed_at).toLocaleString("pt-BR")}</TableCell>
+                          <TableCell data-label="Valor" className="text-xs">{entry.kind === "franchise" ? "Franquia" : entry.kind === "subscriber" ? "Assinante" : "Valor do Cliente"}</TableCell>
+                          <TableCell data-label="Anterior">{entry.old_value === null ? "—" : money(entry.old_value)}</TableCell>
+                          <TableCell data-label="Novo" className="font-medium">{entry.new_value === null ? "Removido" : money(entry.new_value)}</TableCell>
                         </TableRow>
                       ))}</TableBody>
                     </Table>

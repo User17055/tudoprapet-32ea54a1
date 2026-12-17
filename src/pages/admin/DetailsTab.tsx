@@ -528,7 +528,7 @@ function BrandsPanel() {
           ) : brands.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">Nenhuma marca cadastrada.</p>
           ) : (
-            <Table>
+            <Table className="admin-cards-sm">
               <TableHeader>
                 <TableRow>
                   <TableHead>Nome</TableHead>
@@ -539,9 +539,9 @@ function BrandsPanel() {
               <TableBody>
                 {brands.map((b) => (
                   <TableRow key={b.id}>
-                    <TableCell className="font-medium">{b.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{b.slug}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Nome" className="font-medium">{b.name}</TableCell>
+                    <TableCell data-label="Slug" className="text-muted-foreground">{b.slug}</TableCell>
+                    <TableCell data-label="Ações">
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(b.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

@@ -1034,7 +1034,7 @@ function PricesTab() {
           ) : listedProducts.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">Nenhum produto neste filtro.</p>
           ) : (
-            <Table className="[&_th]:h-9 [&_td]:py-2.5">
+            <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
               <TableHeader>
                 <TableRow>
                   <TableHead>Produto</TableHead>
@@ -1061,7 +1061,7 @@ function PricesTab() {
                   const productImage = product.node.images.edges[0]?.node;
                   return (
                     <TableRow key={product.node.id}>
-                      <TableCell>
+                      <TableCell data-label="Produto">
                         <div className="flex min-w-[220px] items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                             {productImage ? (
@@ -1078,7 +1078,7 @@ function PricesTab() {
                           <span className="font-medium line-clamp-2">{product.node.title}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <span className={cn(
                           "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold",
                           registeredPrice ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
@@ -1090,18 +1090,18 @@ function PricesTab() {
                           {registeredPrice ? "Cadastrado" : "Não cadastrado"}
                         </span>
                       </TableCell>
-                      <TableCell>{displayedVariant?.title || "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell data-label="Variante">{displayedVariant?.title || "—"}</TableCell>
+                      <TableCell data-label="Valor base" className="text-right tabular-nums">
                         {customerPrice === null ? "—" : `R$ ${customerPrice.toFixed(2)}`}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                      <TableCell data-label="Custo real (Olist)" className="text-right tabular-nums text-muted-foreground">
                         {displayedVariant && productCosts.has(displayedVariant.id)
                           ? `R$ ${productCosts.get(displayedVariant.id)!.toFixed(2)}`
                           : customerPrice === null
                             ? "—"
                             : `~R$ ${(customerPrice / 2).toFixed(2)}`}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Preço assinante" className="text-right">
                         {registeredPrice ? (
                           editingPriceId === registeredPrice.id ? (
                             <div className="ml-auto flex w-36 items-center gap-2">
@@ -1129,7 +1129,7 @@ function PricesTab() {
                           )
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Ações" className="text-right">
                         {registeredPrice ? (
                           <div className="flex justify-end">
                             {editingPriceId === registeredPrice.id ? (
@@ -1189,7 +1189,7 @@ function PricesTab() {
           ) : prices.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">Nenhum preço cadastrado.</p>
           ) : (
-            <Table className="[&_th]:h-9 [&_td]:py-2.5">
+            <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
               <TableHeader>
                 <TableRow>
                   <TableHead>Produto</TableHead>
@@ -1205,7 +1205,7 @@ function PricesTab() {
                   const info = variantInfo(sp);
                   return (
                     <TableRow key={sp.id}>
-                      <TableCell>
+                      <TableCell data-label="Produto">
                         <div className="flex min-w-[220px] items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                             {info.productImage ? (
@@ -1222,14 +1222,14 @@ function PricesTab() {
                           <span className="font-medium line-clamp-2">{info.productTitle}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{info.variantTitle}</TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell data-label="Variante">{info.variantTitle}</TableCell>
+                      <TableCell data-label="Shopify" className="text-right tabular-nums">
                         {info.shopifyPrice === null ? "—" : `R$ ${info.shopifyPrice.toFixed(2)}`}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">
+                      <TableCell data-label="Custo estimado" className="text-right tabular-nums text-muted-foreground">
                         {info.shopifyPrice === null ? "—" : `R$ ${(info.shopifyPrice / 2).toFixed(2)}`}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Preço assinante" className="text-right">
                         {editingPriceId === sp.id ? (
                           <div className="ml-auto flex w-36 items-center gap-2">
                             <span className="text-sm text-muted-foreground">R$</span>
@@ -1255,7 +1255,7 @@ function PricesTab() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Ações">
                         <div className="flex justify-end">
                           {editingPriceId === sp.id ? (
                             <>
@@ -1418,7 +1418,7 @@ function MembersTab() {
           ) : members.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">Nenhum membro cadastrado.</p>
           ) : (
-            <Table className="[&_th]:h-9 [&_td]:py-2.5">
+            <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
               <TableHeader>
                 <TableRow>
                   <TableHead>E-mail</TableHead>
@@ -1430,9 +1430,9 @@ function MembersTab() {
               <TableBody>
                 {members.map(m => (
                   <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.email}</TableCell>
-                    <TableCell>{m.name || profileNamesByEmail.get(m.email.toLowerCase()) || "—"}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="E-mail" className="font-medium">{m.email}</TableCell>
+                    <TableCell data-label="Nome">{m.name || profileNamesByEmail.get(m.email.toLowerCase()) || "—"}</TableCell>
+                    <TableCell data-label="Status">
                       <button
                         onClick={() => toggleActive(m)}
                         className={`text-xs font-bold px-2 py-1 rounded-full ${m.is_active ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}
@@ -1440,7 +1440,7 @@ function MembersTab() {
                         {m.is_active ? "Ativo" : "Inativo"}
                       </button>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Ações">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(m.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
@@ -2044,7 +2044,7 @@ function ReferralCodesTab() {
             ) : codes.length === 0 ? (
               <p className="py-8 text-center text-muted-foreground">Nenhum código cadastrado.</p>
             ) : (
-              <Table>
+              <Table className="admin-cards-sm">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Código</TableHead>
@@ -2057,7 +2057,7 @@ function ReferralCodesTab() {
                 <TableBody>
                   {codes.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell>
+                      <TableCell data-label="Código">
                         <button
                           onClick={() => setSelectedCode(item.code)}
                           className={`rounded-md px-2 py-1 font-mono text-sm font-bold transition ${
@@ -2069,11 +2069,11 @@ function ReferralCodesTab() {
                           {item.code}
                         </button>
                       </TableCell>
-                      <TableCell className="font-medium">{item.employee_name}</TableCell>
-                      <TableCell className="text-right font-bold">
+                      <TableCell data-label="Funcionário" className="font-medium">{item.employee_name}</TableCell>
+                      <TableCell data-label="Usos" className="text-right font-bold">
                         {usageCountByCode.get(item.code) || 0}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <button
                           onClick={() => toggleActive(item)}
                           className={`rounded-full px-2 py-1 text-xs font-bold ${
@@ -2085,7 +2085,7 @@ function ReferralCodesTab() {
                           {item.active ? "Ativo" : "Inativo"}
                         </button>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Ações">
                         <Button variant="ghost" size="icon" onClick={() => removeCode(item)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -2397,7 +2397,7 @@ function ContentTab() {
           ) : contents.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">Nenhum conteúdo cadastrado.</p>
           ) : (
-            <Table className="[&_th]:h-9 [&_td]:py-2.5">
+            <Table className="admin-cards-sm [&_th]:h-9 [&_td]:py-2.5">
               <TableHeader>
                 <TableRow>
                   <TableHead>Produto</TableHead>
@@ -2410,9 +2410,9 @@ function ContentTab() {
                   const prod = productById.get(c.shopify_product_id);
                   return (
                     <TableRow key={c.id}>
-                      <TableCell className="font-medium">{prod?.title || "Produto removido"}</TableCell>
-                      <TableCell>{c.description ? "✓" : "—"}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Produto" className="font-medium">{prod?.title || "Produto removido"}</TableCell>
+                      <TableCell data-label="Descrição">{c.description ? "✓" : "—"}</TableCell>
+                      <TableCell data-label="Ações">
                         <div className="flex gap-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
                             setProductId(c.shopify_product_id);

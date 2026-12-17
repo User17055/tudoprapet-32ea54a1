@@ -173,7 +173,7 @@ export default function AdministratorsTab() {
           ) : filtered.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Nenhum administrador encontrado.</p>
           ) : (
-            <Table>
+            <Table className="admin-cards-sm">
               <TableHeader>
                 <TableRow>
                   <TableHead>Administrador</TableHead>
@@ -186,14 +186,14 @@ export default function AdministratorsTab() {
                   const current = admin.user_id === user?.id;
                   return (
                     <TableRow key={admin.roleId}>
-                      <TableCell>
+                      <TableCell data-label="Administrador">
                         <div className="font-semibold text-slate-900">{admin.name || "Administrador"}</div>
                         <div className="text-xs text-muted-foreground">{admin.email || admin.user_id}</div>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell data-label="Acesso concedido" className="text-sm text-muted-foreground">
                         {new Date(admin.grantedAt).toLocaleDateString("pt-BR")}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Ações" className="text-right">
                         {current ? (
                           <Badge variant="secondary">Você</Badge>
                         ) : (
