@@ -8,6 +8,7 @@ import {
   avulsaReceivableStatus,
   findOlistContactByCnpj,
   getOlistInvoice,
+  getOlistReceivable,
   listOlistReceivablesByClientName,
   setOlistCallPriority,
 } from "./olist.ts";
@@ -188,10 +189,11 @@ export async function buildFranchiseStatement(
         );
         const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" })
           .format(new Date());
+        const avulsas: FranchisePaymentEntry[] = [];
         for (const receivable of await listOlistReceivablesByClientName(contact.name, olistToken)) {
           if (siteReceivableIds.has(receivable.id)) continue;
           if (["cancelado", "cancelada"].includes(receivable.status)) continue;
-          payments.push({
+          avulsas.push({
             id: `olist-${receivable.id}`,
             checkoutSessionId: "",
             orderNumber: null,
@@ -213,6 +215,23 @@ export async function buildFranchiseStatement(
             description: receivable.historico || null,
           });
         }
+        // Link do boleto só das avulsas em aberto/vencidas (as que precisam pagar):
+        // a pesquisa não traz o link, então busca uma a uma (obter_link_boleto),
+        // com teto para não estourar o limite da Olist. Avulsa sem boleto
+        // registrado fica sem link ("Lançada na Olist"). Falha por item não derruba.
+        // shortcut: teto de 12 chamadas por carregamento; se precisar mais, paginar.
+        const needLink = avulsas
+          .filter((entry) => entry.status === "overdue" || entry.status === "pending")
+          .slice(0, 12);
+        await Promise.all(needLink.map(async (entry) => {
+          try {
+            const full = await getOlistReceivable(entry.providerPaymentId!, olistToken);
+            if (full.boletoUrl) entry.paymentUrl = full.boletoUrl;
+          } catch (linkError) {
+            console.error(`franchise-statement boleto ${entry.providerPaymentId}:`, linkError);
+          }
+        }));
+        payments.push(...avulsas);
       }
     }
   } catch (avulsaError) {

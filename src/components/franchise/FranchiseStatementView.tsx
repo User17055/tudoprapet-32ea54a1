@@ -162,9 +162,7 @@ export function FranchiseStatementView({
                     </div>
                   </div>
                   <div className="md:min-w-56">
-                    {isAvulsa ? (
-                      <p className="text-center text-xs text-muted-foreground md:text-right">Lançada na Olist</p>
-                    ) : readOnly ? null : canPay ? (
+                    {canPay ? (
                       <Button className="w-full" asChild>
                         <a href={payment.paymentUrl!} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Pagar boleto ou Pix</a>
                       </Button>
@@ -172,7 +170,9 @@ export function FranchiseStatementView({
                       <Button variant="outline" className="w-full" asChild>
                         <a href={payment.paymentUrl} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Ver cobrança</a>
                       </Button>
-                    ) : (
+                    ) : isAvulsa ? (
+                      <p className="text-center text-xs text-muted-foreground md:text-right">Lançada na Olist</p>
+                    ) : readOnly ? null : (
                       <Button variant="outline" className="w-full" disabled>{pendingPaymentLabel(payment)}</Button>
                     )}
                   </div>
