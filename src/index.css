@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -61,8 +61,8 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
 
-    --font-display: 'Inter', sans-serif;
-    --font-body: 'Inter', sans-serif;
+    --font-display: 'Fredoka', sans-serif;
+    --font-body: 'Nunito', sans-serif;
   }
 }
 
@@ -301,6 +301,49 @@ html.admin-theme * {
 
 .admin-content table tbody tr:hover {
   background-color: hsl(var(--accent) / 0.5);
+}
+
+/* Celular: tabelas com .admin-cards-sm viram cartões empilhados, cada célula
+   rotulada pelo seu data-label, em vez de rolar na horizontal. */
+@media (max-width: 767px) {
+  .admin-content table.admin-cards-sm thead {
+    display: none;
+  }
+  .admin-content table.admin-cards-sm,
+  .admin-content table.admin-cards-sm tbody,
+  .admin-content table.admin-cards-sm tr,
+  .admin-content table.admin-cards-sm td {
+    display: block;
+    width: 100%;
+  }
+  .admin-content table.admin-cards-sm tbody tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+    padding: 0.35rem 0.85rem;
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.05);
+  }
+  /* Anula a zebra dentro do cartão. */
+  .admin-content table.admin-cards-sm tbody tr:nth-child(even) {
+    background: hsl(var(--card));
+  }
+  .admin-content table.admin-cards-sm td {
+    padding: 0.3rem 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .admin-content table.admin-cards-sm td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
 }
 
 /* Cartões com sombra mais leve e borda mais nítida que o padrão. */

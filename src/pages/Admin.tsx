@@ -1680,7 +1680,7 @@ function UsersTab() {
           <p className="py-8 text-center text-muted-foreground">Nenhum usuário encontrado.</p>
         ) : (
           <div className="overflow-x-auto">
-          <Table className="w-full [&_th]:h-9 [&_th]:px-1.5 [&_td]:py-2 [&_td]:px-1.5 [&_td]:align-middle">
+          <Table className="admin-cards-sm w-full [&_th]:h-9 [&_th]:px-1.5 [&_td]:py-2 [&_td]:px-1.5 [&_td]:align-middle">
             <TableHeader>
               <TableRow>
                 <TableHead>E-mail</TableHead>
@@ -1699,8 +1699,8 @@ function UsersTab() {
                 const paymentSetting = franchiseTerms[p.user_id] || defaultFranchisePaymentSetting();
                 return (
                   <TableRow key={p.id}>
-                    <TableCell className="text-xs font-medium">{p.email || "—"}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="E-mail" className="text-xs font-medium">{p.email || "—"}</TableCell>
+                    <TableCell data-label="Nome">
                       {editing ? (
                         <Input
                           value={editName}
@@ -1712,7 +1712,7 @@ function UsersTab() {
                         p.name || <span className="text-muted-foreground italic">sem nome</span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Plano">
                       {hasPlan ? (
                         <span className="text-xs font-bold px-2 py-1 rounded-full bg-sky-100 text-sky-700">
                           Assinante
@@ -1727,7 +1727,7 @@ function UsersTab() {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Condição da franquia">
                       {p.is_franchisee ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <Select
@@ -1801,10 +1801,10 @@ function UsersTab() {
                         </div>
                       ) : <span className="text-xs text-muted-foreground">—</span>}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    <TableCell data-label="Cadastrado em" className="whitespace-nowrap text-xs text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString("pt-BR")}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Ações">
                       <div className="flex items-center gap-1">
                         {editing ? (
                           <>
