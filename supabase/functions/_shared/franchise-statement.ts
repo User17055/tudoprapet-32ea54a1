@@ -215,13 +215,16 @@ export async function buildFranchiseStatement(
             description: receivable.historico || null,
           });
         }
-        // Link do boleto só das avulsas em aberto/vencidas (as que precisam pagar):
-        // a pesquisa não traz o link, então busca uma a uma (obter_link_boleto),
-        // com teto para não estourar o limite da Olist. Avulsa sem boleto
-        // registrado fica sem link ("Lançada na Olist"). Falha por item não derruba.
+        // Link do boleto só das avulsas em aberto AINDA NÃO VENCIDAS: a Olist
+        // recusa imprimir boleto de conta vencida ("data de vencimento deve ser
+        // maior ou igual à atual"), então não ofereça link para vencida — ela
+        // precisa de 2ª via com novo vencimento, feita na Olist. A pesquisa não
+        // traz o link, busca uma a uma (obter_link_boleto), com teto para não
+        // estourar o limite da Olist. Sem boleto -> "Lançada na Olist". Falha por
+        // item não derruba.
         // shortcut: teto de 12 chamadas por carregamento; se precisar mais, paginar.
         const needLink = avulsas
-          .filter((entry) => entry.status === "overdue" || entry.status === "pending")
+          .filter((entry) => entry.status === "pending")
           .slice(0, 12);
         await Promise.all(needLink.map(async (entry) => {
           try {
