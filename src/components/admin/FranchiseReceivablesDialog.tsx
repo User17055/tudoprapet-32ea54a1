@@ -41,17 +41,14 @@ export function FranchiseReceivablesDialog({ userId, label }: { userId: string; 
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) void load();
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <Button
         variant="outline"
         size="icon"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          void load();
+        }}
         className="h-7 w-7 shrink-0"
         title="Ver cobranças da franquia"
       >
