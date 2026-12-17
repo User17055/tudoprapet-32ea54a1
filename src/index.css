@@ -291,6 +291,12 @@ html.admin-theme * {
 
 .admin-content table tbody tr {
   border-color: hsl(var(--border) / 0.7);
+  transition: background-color 0.12s ease;
+}
+
+/* Zebra bem sutil para escanear linhas densas; o hover (regra abaixo) prevalece. */
+.admin-content table tbody tr:nth-child(even) {
+  background-color: hsl(var(--muted) / 0.35);
 }
 
 .admin-content table tbody tr:hover {
