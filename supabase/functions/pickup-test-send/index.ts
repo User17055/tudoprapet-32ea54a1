@@ -4,7 +4,7 @@ import { requireAdmin } from "../_shared/auth.ts";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
-  // Dispara WhatsApp para telefone arbitrário — restrito a admin.
+  // Dispara somente o cenário de teste definido no servidor — restrito a admin.
   const authResult = await requireAdmin(req);
   if (!authResult.ok) return authResult.response;
 
@@ -17,23 +17,17 @@ Deno.serve(async (req) => {
     });
   }
 
-  let overrides: Record<string, unknown> = {};
-  if (req.method === "POST") {
-    try { overrides = await req.json(); } catch { /* ignore */ }
-  }
-
   const endpoint = `${baseUrl.replace(/\/$/, "")}/api/whatsapp/send`;
-  const defaults: Record<string, unknown> = {
+  const payload: Record<string, unknown> = {
     event: "order_ready_for_pickup",
     shopify_order_id: "gid://shopify/Order/1234567890",
     order_id: "gid://shopify/Order/1234567890",
     order_number: "#1008",
     customer_name: "Maria Silva",
-    phone: "5511999999999",
+    phone: Deno.env.get("PICKUP_TEST_PHONE") ?? "5511999999999",
     store_name: "TudoPraPet",
     pickup_hours: "segunda a sexta, das 9h às 18h, e aos sábados até 12h",
   };
-  const payload = { ...defaults, ...overrides };
 
   const start = Date.now();
   try {

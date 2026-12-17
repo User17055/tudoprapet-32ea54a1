@@ -65,12 +65,14 @@ Deno.serve(async (req) => {
       let profile = await findProfile();
       let accountCreated = false;
       if (!profile) {
-        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-          data: { name, cpf, person_type: "individual", acquisition_source: SOURCE },
-          redirectTo: "https://tudoprapet.com.br/redefinir-senha",
+        // Cria a conta sem enviar e-mail: o cliente escolhe quando redefinir a senha.
+        const { data, error } = await admin.auth.admin.createUser({
+          email,
+          email_confirm: true,
+          user_metadata: { name, cpf, person_type: "individual", acquisition_source: SOURCE },
         });
         if (error) {
-          console.error("invite failed", error.message);
+          console.error("account creation failed", error.message);
           return json(409, { ok: false, error: "account_creation_failed" });
         }
         accountCreated = true;
