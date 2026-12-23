@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Loader2 } from "@/components/icons";
 import { toast } from "sonner";
 import type { Category } from "@/hooks/useCategoryTree";
 import { fetchAllRowsResult } from "@/lib/fetchAllRows";

@@ -1,4 +1,4 @@
-import { ExternalLink, FileText, ReceiptText } from "lucide-react";
+import { ExternalLink, FileText, ReceiptText } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { invoiceState, TONE_CLASSES, type SaleInvoice } from "@/lib/saleOrders";

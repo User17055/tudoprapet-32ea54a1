@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Cat, Dog } from "lucide-react";
+import { Cat, Dog } from "@/components/icons";
 import { useCategoryTree } from "@/hooks/useCategoryTree";
 import { catalogCategoryHref } from "@/lib/catalogFilters";
 
@@ -31,7 +31,7 @@ export const Categories = () => {
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:h-28 md:w-28">
                 <p.Icon
                   aria-hidden="true"
-                  strokeWidth={1.8}
+                 
                   className="h-11 w-11 transition-transform group-hover:scale-105 md:h-16 md:w-16"
                 />
               </div>

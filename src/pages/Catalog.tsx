@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { ShopifyProduct, cachedStorefrontApiRequest, BEST_SELLING_PRODUCTS_QUERY, fetchAllShopifyProducts } from "@/lib/shopify";
-import { ChevronLeft, ChevronRight, MoreHorizontal, PackageOpen, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal, PackageOpen, SlidersHorizontal, Trash2, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -796,6 +796,15 @@ const Catalog = () => {
         </div>
 
         <div className="container mx-auto py-8">
+          {catalogLoading && !hasRefinementFilters && (
+            // Mesmo espaço da vitrine abaixo, para a lista não descer quando ela chegar.
+            <div className="mb-12 hidden md:block" aria-hidden="true">
+              <div className="mb-6 h-12" />
+              <div className="grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-6">
+                {Array.from({ length: 6 }).map((_, index) => <ProductCardSkeleton key={index} />)}
+              </div>
+            </div>
+          )}
           {!catalogLoading && !hasRefinementFilters && shelfProducts.length > 0 && (
             <section className="mb-12 hidden md:block">
               <div className="mb-6 flex items-center justify-between">

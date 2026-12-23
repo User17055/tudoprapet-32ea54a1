@@ -26,6 +26,7 @@ import {
 import { shopifyAddress } from "../_shared/shopify-address.ts";
 import { applyDeliveryPolicy } from "../_shared/shipping-policy.ts";
 import { writeCheckoutAttemptLog } from "../_shared/checkout-log.ts";
+import { franchisePurchaseBlock } from "../_shared/franchise-block.ts";
 import { ensureFranchiseCosts, FRANCHISE_PRICE_BLOCKED_MESSAGE } from "../_shared/franchise-pricing.ts";
 import { hasFieldError, type ShopifyUserError } from "../_shared/checkout-failure.ts";
 import { PICKUP_HOURS } from "../_shared/pickup.ts";
@@ -40,7 +41,7 @@ import {
   type FranchiseFiscalProfile,
   resolveFranchiseFiscalIdentity,
 } from "../_shared/franchise-fiscal.ts";
-import { fetchAllRows, fetchAllRowsResult } from "../_shared/fetch-all-rows.ts";
+import { fetchAllRowsResult } from "../_shared/fetch-all-rows.ts";
 import { franchiseOrderFingerprint } from "../_shared/franchise-order-dedup.ts";
 import {
   externalPaymentAttributes,
@@ -211,14 +212,17 @@ Deno.serve(async (req) => {
           profileRequired: true,
         });
       }
-      const { data: credit } = await admin.from("franchise_credit_accounts")
+      const { data: credit, error: creditError } = await admin.from("franchise_credit_accounts")
         .select("manually_blocked,blocked_reason,block_on_any_open_invoice,skip_payment_block,payment_term_days,payment_schedule_type,payment_due_day")
         .eq("user_id", auth.user!.id).maybeSingle();
-      if (credit?.manually_blocked) {
-        return jsonResponse({
-          error: credit.blocked_reason || "Franquia bloqueada para novos pedidos",
-        }, 403);
-      }
+      if (creditError) throw creditError;
+      const blockMessage = await franchisePurchaseBlock(
+        admin,
+        auth.user!.id,
+        credit,
+        Deno.env.get("OLIST_API_TOKEN") || Deno.env.get("TINY_API_TOKEN") || "",
+      );
+      if (blockMessage) return jsonResponse({ error: blockMessage }, 403);
       const configuredDays = Number(credit?.payment_term_days);
       franchisePaymentTermDays = Number.isInteger(configuredDays) && configuredDays >= 1 && configuredDays <= 365
         ? configuredDays
@@ -231,29 +235,6 @@ Deno.serve(async (req) => {
           Number.isInteger(configuredDueDay) && configuredDueDay >= 1 && configuredDueDay <= 31
         ? configuredDueDay
         : null;
-      // Todas as sessoes da franquia, sem corte: uma que ficasse de fora escaparia da
-      // trava de fatura em aberto.
-      const financialSessions = await fetchAllRows<{ id: string }>(admin, "checkout_sessions", "id", {
-        orderBy: "id",
-        filter: (query) => query.eq("user_id", auth.user!.id).eq("customer_type", "franchise"),
-      });
-      const sessionIds = (financialSessions ?? []).map((row) => row.id);
-      // Admin pode liberar o franqueado para comprar mesmo com cobrança em aberto/vencida.
-      if (sessionIds.length && !credit?.skip_payment_block) {
-        let overdueQuery = admin.from("payments").select("id", { count: "exact", head: true })
-          .in("checkout_session_id", sessionIds);
-        overdueQuery = credit?.block_on_any_open_invoice
-          ? overdueQuery.in("status", ["pending", "processing", "confirmed", "overdue"])
-          : overdueQuery.eq("status", "overdue");
-        const { count } = await overdueQuery;
-        if ((count ?? 0) > 0) {
-          return jsonResponse(
-            { error: "Existe uma cobrança pendente que bloqueia novos pedidos" },
-            403,
-          );
-        }
-      }
-
       if (requestedOpenOrderId) {
         const { data: savedOrder, error: savedOrderError } = await admin.from("franchise_open_orders")
           .select("id,shopify_draft_order_id,items,reserved_until")

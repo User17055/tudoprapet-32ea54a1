@@ -5,7 +5,7 @@ import { fetchAllShopifyProducts } from "@/lib/shopify";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProductPicker } from "@/components/admin/ProductPicker";
-import { ArrowDown, ArrowUp, Loader2, Package, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Loader2, Package, Plus, Trash2 } from "@/components/icons";
 import { toast } from "sonner";
 import { fetchAllRowsResult } from "@/lib/fetchAllRows";
 

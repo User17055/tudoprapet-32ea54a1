@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EyeOff, Loader2, Package, Printer, RefreshCw, Search, Tag, Users, type LucideIcon } from "lucide-react";
+import { EyeOff, Loader2, Package, Printer, RefreshCw, Search, Tag, Users, type LucideIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { fetchAllShopifyProducts, type ShopifyProduct } from "@/lib/shopify";

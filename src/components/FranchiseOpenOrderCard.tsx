@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, Clock3, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { Archive, ArrowRight, Clock3, Loader2, Minus, Plus, Trash2 } from "@/components/icons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,9 +56,9 @@ export function FranchiseOpenOrderCard({ enabled }: { enabled: boolean }) {
   );
 
   return (
-    <Card className="overflow-hidden border-amber-300 bg-amber-50/40">
+    <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="flex flex-col gap-3 border-b border-amber-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <Archive className="h-5 w-5 text-amber-700" />
@@ -71,7 +71,7 @@ export function FranchiseOpenOrderCard({ enabled }: { enabled: boolean }) {
           <span className="text-sm font-semibold text-amber-900">{totalItems} {totalItems === 1 ? "item" : "itens"}</span>
         </div>
 
-        <div className="divide-y divide-amber-200/70 px-5">
+        <div className="divide-y px-5">
           {order.items.map((item: FranchiseOpenOrderItem) => (
             <div key={item.variantId} className="flex items-center gap-3 py-4">
               {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-14 w-14 rounded-lg bg-muted object-cover" /> : <div className="h-14 w-14 rounded-lg bg-muted" />}

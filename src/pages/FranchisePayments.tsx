@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -21,6 +21,7 @@ export default function FranchisePayments() {
   const [summary, setSummary] = useState<FranchiseStatementSummary | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [incomplete, setIncomplete] = useState(false);
 
   const loadPayments = useCallback(async () => {
     if (!user || !isFranchisee) return;
@@ -32,6 +33,7 @@ export default function FranchisePayments() {
     } else {
       setPayments(Array.isArray(data?.payments) ? data.payments : []);
       setSummary(data?.summary);
+      setIncomplete(data?.olistChecked === false);
     }
     setLoading(false);
   }, [isFranchisee, user]);
@@ -72,7 +74,14 @@ export default function FranchisePayments() {
             </div>
           )}
 
-          {loading ? (
+          {incomplete && !loading && (
+            <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <span>Não conseguimos conferir todas as cobranças agora, e o total pode estar incompleto. Toque em Atualizar em instantes.</span>
+            </div>
+          )}
+
+          {loading && !summary ? (
             <div className="mt-8 space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-36 animate-pulse rounded-xl bg-muted" />)}</div>
           ) : (
             <div className="mt-8">

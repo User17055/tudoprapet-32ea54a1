@@ -1,4 +1,4 @@
-import { CalendarDays, ExternalLink, FileText, ReceiptText, Store, WalletCards } from "lucide-react";
+import { CalendarDays, ExternalLink, FileText, ReceiptText, Store, WalletCards } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,13 +61,13 @@ const formatDate = (value: string | null) => value
 function SummaryCards({ summary }: { summary: FranchiseStatementSummary }) {
   const tiles = [
     { label: "Em aberto", value: money(summary.openAmount), hint: `${summary.openCount} cobrança(s)`, className: "" },
-    { label: "Vencido", value: money(summary.overdueAmount), hint: `${summary.overdueCount} cobrança(s)`, className: summary.overdueAmount > 0 ? "border-red-200 bg-red-50" : "" },
-    { label: "Pago", value: money(summary.paidAmount), hint: "no período", className: "border-emerald-200 bg-emerald-50" },
+    { label: "Vencido", value: money(summary.overdueAmount), hint: `${summary.overdueCount} cobrança(s)`, className: summary.overdueAmount > 0 ? "text-red-700" : "" },
+    { label: "Pago", value: money(summary.paidAmount), hint: "no período", className: "text-emerald-700" },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {tiles.map((tile) => (
-        <Card key={tile.label} className={tile.className}>
+        <Card key={tile.label}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tile.label}</span>
@@ -77,7 +77,7 @@ function SummaryCards({ summary }: { summary: FranchiseStatementSummary }) {
                 </Badge>
               )}
             </div>
-            <strong className="mt-1 block text-xl">{tile.value}</strong>
+            <strong className={`mt-1 block text-xl ${tile.className}`}>{tile.value}</strong>
             <span className="text-xs text-muted-foreground">{tile.hint}</span>
           </CardContent>
         </Card>

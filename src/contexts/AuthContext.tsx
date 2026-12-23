@@ -36,18 +36,26 @@ const MENSAGENS_AUTH: Record<string, string> = {
 const traduzirErro = (error: { code?: string }, padrao: string) =>
   (error.code && MENSAGENS_AUTH[error.code]) || padrao;
 
+// A Supabase entrega um objeto novo a cada renovação do login (inclusive ao voltar
+// para a aba). Mantendo o mesmo objeto, as telas não recarregam à toa.
+const manterUsuario = (atual: User | null, novo: User | null) =>
+  atual && novo && atual.id === novo.id && atual.email === novo.email &&
+    JSON.stringify(atual.user_metadata) === JSON.stringify(novo.user_metadata)
+    ? atual
+    : novo;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      setUser((atual) => manterUsuario(atual, session?.user ?? null));
       setLoading(false);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+      setUser((atual) => manterUsuario(atual, session?.user ?? null));
       setLoading(false);
     });
 

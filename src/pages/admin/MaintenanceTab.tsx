@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock3, Loader2, Power, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Clock3, Loader2, Power, ShieldCheck, TriangleAlert } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,7 +65,7 @@ export default function MaintenanceTab() {
 
   if (maintenance.error) {
     return (
-      <Card className="max-w-2xl border-red-200 bg-red-50 shadow-sm">
+      <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-900">
             <TriangleAlert className="h-5 w-5" />
@@ -86,7 +86,7 @@ export default function MaintenanceTab() {
 
   return (
     <div className="grid max-w-4xl gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-      <Card className="border-0 shadow-sm">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg text-foreground"><Power className="h-5 w-5" /> Controle de acesso</CardTitle>
           <CardDescription>Bloqueie toda a loja temporariamente. Administradores continuam com acesso normal.</CardDescription>
@@ -118,7 +118,7 @@ export default function MaintenanceTab() {
         </CardContent>
       </Card>
 
-      <Card className={maintenance.active ? "border-amber-300 bg-amber-50 shadow-sm" : "border-emerald-200 bg-emerald-50 shadow-sm"}>
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             {maintenance.active ? <Clock3 className="h-5 w-5 text-amber-700" /> : <ShieldCheck className="h-5 w-5 text-emerald-700" />}

@@ -1,4 +1,4 @@
-import { ExternalLink, History, LogOut, PanelLeft, RefreshCw } from "lucide-react";
+import { ExternalLink, History, LogOut, PanelLeft, RefreshCw } from "@/components/icons";
 import {
   Command,
   CommandEmpty,

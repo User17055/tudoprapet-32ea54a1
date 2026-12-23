@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Package, PiggyBank, ExternalLink, Crown, Wallet, Store, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Package, PiggyBank, ExternalLink, Crown, Wallet, Store, ArrowRight } from '@/components/icons';
 import logo from '@/assets/tpp-logo-natal.webp';
 import { useIsFranchisee } from '@/hooks/useIsFranchisee';
 import { FranchiseOpenOrderCard } from '@/components/FranchiseOpenOrderCard';
@@ -176,13 +176,13 @@ const MeusPedidos = () => {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="bg-gradient-to-br from-primary to-[hsl(218_70%_15%)] text-white border-0">
+              <Card>
                 <CardContent className="p-5 flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-white/20 flex items-center justify-center">
-                    <Crown className="h-6 w-6 text-white" />
+                  <div className="h-12 w-12 rounded-full bg-secondary/20 flex items-center justify-center">
+                    <Crown className="h-6 w-6 text-pet-gold-deep" />
                   </div>
                   <div>
-                    <p className="text-xs opacity-90">Você economizou</p>
+                    <p className="text-xs text-muted-foreground">Você economizou</p>
                     <p className="font-display font-bold text-2xl">{formatCurrency(data.total_savings)}</p>
                   </div>
                 </CardContent>

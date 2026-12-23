@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, PencilLine, SearchCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, PencilLine, SearchCheck, XCircle } from "@/components/icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -4,12 +4,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ShoppingCart, Minus, Plus, Trash2, ExternalLink, Loader2, Crown, ShieldCheck, Truck, ArrowRight, Store, AlertTriangle } from "lucide-react";
+import { ShoppingCart, Minus, Plus, Trash2, ExternalLink, Loader2, Crown, ShieldCheck, Truck, ArrowRight, Store, AlertTriangle } from "@/components/icons";
 import { useCartStore } from "@/stores/cartStore";
 import { CouponInput } from "@/components/CouponInput";
 import { getDisplayOptions } from "@/lib/shopify";
 import { goToCheckout } from "@/lib/checkout";
 import { useSubscription } from "@/contexts/SubscriptionContext";
+import { PriceLoading } from "@/components/PriceLoading";
+import { usePricesLoading } from "@/hooks/usePricesLoading";
 import { useSubscriberPrices } from "@/hooks/useSubscriberPrices";
 import { useFranchisePrices } from "@/hooks/useFranchisePrices";
 import { useCustomerPrices } from "@/hooks/useCustomerPrices";
@@ -30,6 +32,7 @@ export const CartDrawer = () => {
   const { getCustomerPrice } = useCustomerPrices();
   const { isFranchisee, getFranchisePrice, loading: franchiseLoading } = useFranchisePrices();
   const isMobile = useIsMobile();
+  const pricesLoading = usePricesLoading();
   const customerIsSubscribed = isSubscribed && !isFranchisee;
   const { loading: availabilityLoading, unavailableReasons, availableItems, unavailableItems } = useCartAvailability(items, isFranchisee);
 
@@ -123,6 +126,10 @@ export const CartDrawer = () => {
           const { data, error } = await supabase.functions.invoke("franchise-checkout", { body: { items: lineItems } });
           if (error) throw error;
           if (handleFranchisePriceBlocked(data)) return;
+          if (data?.code === "franchise_overdue") {
+            toast.error(data.error);
+            return;
+          }
           if (data?.checkoutUrl) {
             clearCart();
             setCartOpen(false);
@@ -166,7 +173,7 @@ export const CartDrawer = () => {
     return (
       <Button asChild variant="ghost" size="icon" className="relative translate-y-0.5 bg-transparent text-[#e0b400] hover:bg-transparent hover:text-[#c49c00]">
         <Link to="/carrinho">
-          <ShoppingCart className="!h-7 !w-7" strokeWidth={2.2} />
+          <ShoppingCart className="!h-7 !w-7" />
           {totalItems > 0 && (
             <Badge className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-card bg-primary p-0 px-1 text-[11px] font-bold text-primary-foreground shadow">
               {totalItems}
@@ -182,7 +189,7 @@ export const CartDrawer = () => {
     <Sheet open={isCartOpen} onOpenChange={(open) => open ? setCartOpen(true) : closeCart()}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="relative h-10 w-10 bg-transparent text-[#e0b400] shadow-none hover:bg-transparent hover:text-[#c49c00]">
-          <ShoppingCart className="!h-7 !w-7" strokeWidth={2.2} />
+          <ShoppingCart className="!h-7 !w-7" />
           {totalItems > 0 && (
             <Badge className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-card bg-primary p-0 px-1 text-[11px] font-bold text-primary-foreground shadow">
               {totalItems}
@@ -202,7 +209,7 @@ export const CartDrawer = () => {
             Meu carrinho
           </SheetTitle>
           <SheetDescription className="text-sm">
-            {totalItems === 0 ? "Seu carrinho está vazio" : `${totalItems} ${totalItems === 1 ? "item" : "itens"} • R$ ${displayTotalPrice.toFixed(2).replace('.', ',')}`}
+            {totalItems === 0 ? "Seu carrinho está vazio" : `${totalItems} ${totalItems === 1 ? "item" : "itens"}${pricesLoading || availabilityLoading ? "" : ` • R$ ${displayTotalPrice.toFixed(2).replace('.', ',')}`}`}
           </SheetDescription>
 
           {isFranchisee && items.length > 0 ? (
@@ -334,13 +341,13 @@ export const CartDrawer = () => {
                               </Button>
                             </div>
                             <div className="text-right whitespace-nowrap">
-                              {((hasFranchisePrice && franchisePrice < regularPrice) || hasSubscriberPrice) && (
+                              {!pricesLoading && ((hasFranchisePrice && franchisePrice < regularPrice) || hasSubscriberPrice) && (
                                 <p className="text-[11px] leading-none text-muted-foreground line-through">
                                   R$ {regularLineTotal.toFixed(2).replace('.', ',')}
                                 </p>
                               )}
                               <p className="font-display font-bold text-primary text-sm sm:text-base">
-                                R$ {lineTotal.toFixed(2).replace('.', ',')}
+                                {pricesLoading ? <PriceLoading className="w-16" /> : <>R$ {lineTotal.toFixed(2).replace('.', ',')}</>}
                               </p>
                               {hasSubscriberPrice && (
                                 <p className="text-[10px] font-semibold leading-none text-primary">
@@ -378,7 +385,7 @@ export const CartDrawer = () => {
                   <span className="text-sm font-medium text-muted-foreground">Subtotal</span>
                   <div className="text-right">
                     <span ref={subtotalRef} className="inline-block font-display font-900 text-2xl text-primary">
-                      R$ {displayTotalPrice.toFixed(2).replace('.', ',')}
+                      {pricesLoading || availabilityLoading ? <PriceLoading /> : <>R$ {displayTotalPrice.toFixed(2).replace('.', ',')}</>}
                     </span>
                     {franchiseDiscount > 0 ? (
                       <span className="block text-[11px] font-semibold text-emerald-600">

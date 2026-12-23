@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, CheckCircle2, Circle, CreditCard, Lock, Mail, User as UserIcon } from 'lucide-react';
+import { Building2, CheckCircle2, Circle, CreditCard, Lock, Mail, User as UserIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { AuthField } from '@/components/auth/AuthField';

@@ -82,7 +82,7 @@ function ensureLiveUpdates() {
 export function useFranchisePrices() {
   const { isFranchisee, loading: franchiseeLoading } = useIsFranchisee();
   const [prices, setPrices] = useState<FranchisePrice[]>(cached || []);
-  const [pricesLoading, setPricesLoading] = useState(isFranchisee && !cached);
+  const [settled, setSettled] = useState(Boolean(cached));
 
   useEffect(() => {
     if (franchiseeLoading) {
@@ -90,16 +90,14 @@ export function useFranchisePrices() {
     }
     if (!isFranchisee) {
       setPrices([]);
-      setPricesLoading(false);
       return;
     }
     ensureLiveUpdates();
     listeners.add(setPrices);
-    setPricesLoading(!cached);
     fetchPrices()
       .then(setPrices)
       .catch(console.error)
-      .finally(() => setPricesLoading(false));
+      .finally(() => setSettled(true));
     return () => { listeners.delete(setPrices); };
   }, [franchiseeLoading, isFranchisee]);
 
@@ -112,7 +110,7 @@ export function useFranchisePrices() {
   return {
     isFranchisee,
     prices,
-    loading: franchiseeLoading || pricesLoading,
+    loading: franchiseeLoading || (isFranchisee && !settled),
     getFranchisePrice,
   };
 }

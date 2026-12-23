@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Check, Clipboard, Cloud, Code2, ExternalLink, FileText, Loader2, Printer, RefreshCw, Search, Truck } from "lucide-react";
+import { Check, Clipboard, Cloud, Code2, ExternalLink, FileText, Loader2, Printer, RefreshCw, Search, Truck } from "@/components/icons";
 import { toast } from "sonner";
 
 interface PendingSyncSale {
@@ -285,12 +285,12 @@ export default function OrdersTab() {
         <Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Atualizar</Button>
       </div>
 
-      <Card className="border-blue-200 bg-blue-50/60"><CardContent className="flex items-center gap-3 p-4">
+      <Card><CardContent className="flex items-center gap-3 p-4">
         <Cloud className="h-5 w-5 text-blue-700" /><div><p className="text-sm font-bold">Impressão ZPL remota</p><p className="text-xs text-muted-foreground">O botão envia o pedido pela nuvem ao computador conectado à Zebra. Pedidos novos também são impressos automaticamente, sem reimprimir o histórico.</p></div>
       </CardContent></Card>
 
       {syncPending > 0 && (
-        <Card className="border-amber-300 bg-amber-50">
+        <Card>
           <CardContent className="p-4 text-sm text-amber-900">
             <p className="font-bold">{syncPending} venda(s) paga(s) aguardando sincronização com a Shopify</p>
             <p className="mt-1 text-xs">A recuperação automática continuará tentando. Atualize a lista em instantes; a venda não fica mais invisível para a operação.</p>

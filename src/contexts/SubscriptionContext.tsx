@@ -20,6 +20,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     loading: false,
   });
 
+  // E-mail já conferido; evita tratar o assinante como não assinante no primeiro instante.
+  const [checkedEmail, setCheckedEmail] = useState<string | null>(null);
+
   const checkSubscription = useCallback(async () => {
     if (!user?.email) {
       setState({ isSubscribed: false, loading: false });
@@ -37,6 +40,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       });
     } catch {
       setState((s) => ({ ...s, loading: false }));
+    } finally {
+      setCheckedEmail(user.email);
     }
   }, [user?.email]);
 
@@ -49,7 +54,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, [user?.email, checkSubscription]);
 
   return (
-    <SubscriptionContext.Provider value={{ ...state, checkSubscription }}>
+    <SubscriptionContext.Provider value={{ ...state, loading: state.loading || Boolean(user?.email && checkedEmail !== user.email), checkSubscription }}>
       {children}
     </SubscriptionContext.Provider>
   );

@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { Activity } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";

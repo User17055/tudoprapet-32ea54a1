@@ -1,5 +1,6 @@
 import { handleSpecialPriceCheckout } from "../_shared/checkout.ts";
 import { errorResponse, jsonResponse } from "../_shared/cors.ts";
+import { franchisePurchaseBlock } from "../_shared/franchise-block.ts";
 import { ensureFranchiseCosts, FRANCHISE_PRICE_BLOCKED_MESSAGE } from "../_shared/franchise-pricing.ts";
 import { fetchVariantCheckoutDetails } from "../_shared/shopify.ts";
 
@@ -24,6 +25,13 @@ Deno.serve((req) =>
     // Franquia paga custo: sem custo e sem como buscá-lo, o item é bloqueado
     // em vez de seguir pelo preço cheio.
     async guardItems(adminClient, user, items, tokens) {
+      const olistToken = Deno.env.get("OLIST_API_TOKEN") || Deno.env.get("TINY_API_TOKEN") || "";
+      const { data: credit, error: creditError } = await adminClient.from("franchise_credit_accounts")
+        .select("manually_blocked,blocked_reason,block_on_any_open_invoice,skip_payment_block")
+        .eq("user_id", user.id).maybeSingle();
+      if (creditError) throw creditError;
+      const blockMessage = await franchisePurchaseBlock(adminClient, user.id, credit, olistToken);
+      if (blockMessage) return jsonResponse({ error: blockMessage, code: "franchise_overdue" });
       if (!tokens.storefront) return errorResponse("Token Storefront ausente", 500);
       const details = await fetchVariantCheckoutDetails(
         items.map((item) => item.variantId),
@@ -45,7 +53,7 @@ Deno.serve((req) =>
             : [];
         }),
         {
-          token: Deno.env.get("OLIST_API_TOKEN") || Deno.env.get("TINY_API_TOKEN") || "",
+          token: olistToken,
           userId: user.id,
         },
       );

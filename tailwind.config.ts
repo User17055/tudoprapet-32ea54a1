@@ -19,6 +19,8 @@ export default {
         display: ["var(--font-display)", "sans-serif"],
         body: ["var(--font-body)", "sans-serif"],
       },
+      // `font-900` já era usado nos títulos, mas não existia: eles saíam finos.
+      fontWeight: { "900": "700" },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

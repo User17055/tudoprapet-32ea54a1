@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, SearchCheck, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, SearchCheck, Trash2 } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {

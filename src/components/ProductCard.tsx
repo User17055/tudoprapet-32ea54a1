@@ -5,9 +5,10 @@ import { useFranchisePrices } from "@/hooks/useFranchisePrices";
 import { useCustomerPrices } from "@/hooks/useCustomerPrices";
 import { useProductAudience } from "@/hooks/useProductAudience";
 import { useProductVariations } from "@/hooks/useProductVariations";
-import { Loader2, Plus, ShoppingCart, Store } from "lucide-react";
+import { Loader2, Plus, ShoppingCart, Store } from "@/components/icons";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { PriceLoading } from "@/components/PriceLoading";
 import { ProductImage } from "@/components/ProductImage";
 import { notifyCartItemAdded, notifyCartItemAddFailed } from "@/lib/cartNotifications";
 import { isProductAvailable } from "@/lib/productAvailability";
@@ -53,9 +54,11 @@ export const ProductCard = ({
 
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
-  const { getSubscriberPrice } = useSubscriberPrices();
-  const { getFranchisePrice, isFranchisee } = useFranchisePrices();
-  const { getCustomerPrice } = useCustomerPrices();
+  const { getSubscriberPrice, loading: subscriberPricesLoading } = useSubscriberPrices();
+  const { getFranchisePrice, isFranchisee, loading: franchisePricesLoading } = useFranchisePrices();
+  const { getCustomerPrice, loading: customerPricesLoading } = useCustomerPrices();
+  // O preço só aparece quando é o definitivo; antes disso o espaço fica reservado.
+  const priceLoading = customerPricesLoading || franchisePricesLoading || (!isFranchisee && subscriberPricesLoading);
   const { blockedVariantIds } = useClientSaleVisibility();
   const { isVisibleTo } = useProductAudience();
   const { getVariations, getVariationGroupName } = useProductVariations();
@@ -172,7 +175,7 @@ export const ProductCard = ({
       className="group relative z-[3] flex w-full flex-col overflow-visible bg-white"
     >
       <div className="relative aspect-square overflow-hidden rounded-lg border border-[#e5e7eb] bg-white">
-        {badgePercent > 0 && (
+        {!priceLoading && badgePercent > 0 && (
           <span className="absolute left-0 top-7 z-[2] inline-flex h-9 min-w-[78px] items-center justify-center rounded-r-sm bg-[#D62839] px-3 text-[14px] font-bold leading-none text-white">
             {badgePercent}% OFF
           </span>
@@ -209,7 +212,7 @@ export const ProductCard = ({
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <Plus className="h-7 w-7" strokeWidth={2.25} />
+            <Plus className="h-7 w-7" />
           )}
         </button>
       </div>
@@ -278,6 +281,13 @@ export const ProductCard = ({
       </div>
 
       <div className={`${compact ? "mt-2.5" : "mt-4"} flex flex-col items-start gap-1`}>
+        {priceLoading ? (
+          <span className="flex h-[74px] flex-col gap-2">
+            <PriceLoading className="h-4" />
+            <PriceLoading className="h-3 w-32" />
+            <PriceLoading className="h-4" />
+          </span>
+        ) : (<>
         {showOriginalPrice && originalPrice && (
           <span className="text-[13px] font-normal leading-none text-[#777] tabular-nums">
             A partir de <span className="line-through">{formatPrice(originalPrice)}</span>
@@ -314,6 +324,7 @@ export const ProductCard = ({
             </span>
           </div>
         ) : null}
+        </>)}
       </div>
     </Link>
   );

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchAllShopifyProducts, type ShopifyProduct } from "@/lib/shopify";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
-import { PackageOpen } from "lucide-react";
+import { PackageOpen } from "@/components/icons";
 import useEmblaCarousel from "embla-carousel-react";
 import { useProductAudience } from "@/hooks/useProductAudience";
 import { useIsFranchisee } from "@/hooks/useIsFranchisee";

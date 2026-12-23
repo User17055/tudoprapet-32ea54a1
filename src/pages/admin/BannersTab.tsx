@@ -11,7 +11,7 @@ import {
   Loader2,
   Trash2,
   Upload,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import { fetchAllRowsResult } from "@/lib/fetchAllRows";
 import type { Tables } from "@/integrations/supabase/types";

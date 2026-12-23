@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchAllRowsResult } from "@/lib/fetchAllRows";
  
 interface HeroBanner {
@@ -55,12 +56,13 @@ const preloadImage = (src?: string) =>
 
 export const HeroCarousel = ({ onHasBannersChange }: HeroCarouselProps) => {
   const [banners, setBanners] = useState<HeroBanner[]>(getCachedBanners);
+  const [loading, setLoading] = useState(banners.length === 0);
   const hasCachedBanners = useRef(banners.length > 0);
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "center" });
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const { data } = await fetchAllRowsResult<HeroBanner>("hero_banners", "*", {
         orderBy: ["sort_order", "id"],
         filter: (query) => query.eq("active", true),
@@ -101,7 +103,10 @@ export const HeroCarousel = ({ onHasBannersChange }: HeroCarouselProps) => {
       setBanners(visibleBanners);
       cacheBanners(visibleBanners);
       onHasBannersChange?.(visibleBanners.length > 0);
-    })();
+    })().catch((error) => {
+      console.error("Não foi possível carregar os banners:", error);
+      if (!hasCachedBanners.current) onHasBannersChange?.(false);
+    }).finally(() => setLoading(false));
   }, [onHasBannersChange]);
 
   const onSelect = useCallback(() => {
@@ -113,11 +118,19 @@ export const HeroCarousel = ({ onHasBannersChange }: HeroCarouselProps) => {
     if (!emblaApi) return;
     onSelect();
     emblaApi.on("select", onSelect);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = setInterval(() => emblaApi.scrollNext(), 4500);
     return () => clearInterval(interval);
   }, [emblaApi, onSelect]);
 
-  if (banners.length === 0) return null;
+  // Reserva a altura do banner para a página não descer quando ele chegar.
+  if (banners.length === 0) {
+    return loading ? (
+      <section className="px-2 py-3 md:px-4 md:py-6" aria-hidden="true">
+        <Skeleton className="aspect-[656/572] w-full rounded-2xl md:aspect-[1790/600] md:rounded-3xl" />
+      </section>
+    ) : null;
+  }
 
   return (
     <section className="py-3 md:py-6">

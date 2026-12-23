@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CalendarDays, ExternalLink, Loader2, Package, RefreshCw, Store, Truck } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, ExternalLink, Loader2, Package, RefreshCw, Store, Truck } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

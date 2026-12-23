@@ -37,7 +37,7 @@ import {
   Check,
   ChevronUp,
   ChevronDown,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { handleFranchisePriceBlocked } from "@/lib/franchisePriceBlocked";
@@ -67,8 +67,8 @@ const ProductDetail = () => {
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
   const { isSubscribed, loading: subscriptionLoading } = useSubscription();
-  const { getSubscriberPrice } = useSubscriberPrices();
-  const { getCustomerPrice } = useCustomerPrices();
+  const { getSubscriberPrice, loading: subscriberPricesLoading } = useSubscriberPrices();
+  const { getCustomerPrice, loading: customerPricesLoading } = useCustomerPrices();
   const { blockedVariantIds, loading: saleVisibilityLoading } = useClientSaleVisibility();
   const {
     getFranchisePrice,
@@ -246,7 +246,7 @@ const ProductDetail = () => {
     fetchCustomContent();
   }, [product?.node?.id]);
 
-  if (loading || audienceLoading || franchiseAccessLoading || saleVisibilityLoading) {
+  if (loading || audienceLoading || franchiseAccessLoading || saleVisibilityLoading || customerPricesLoading || subscriberPricesLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -379,6 +379,11 @@ const ProductDetail = () => {
           body: { items: [{ variantId: variant.id, quantity }] },
         });
         if (error) throw error;
+        if (data?.code === "franchise_overdue") {
+          toast.error(data.error);
+          setBuyingNow(false);
+          return;
+        }
         if (handleFranchisePriceBlocked(data)) {
           setBuyingNow(false);
           return;

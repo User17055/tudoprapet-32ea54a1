@@ -10,6 +10,7 @@ import {
   getOlistInvoice,
   getOlistReceivable,
   listOlistReceivablesByClientName,
+  type OlistCallPriority,
   setOlistCallPriority,
 } from "./olist.ts";
 
@@ -87,7 +88,7 @@ export async function buildFranchiseStatement(
   admin: SupabaseClient,
   userId: string,
   olistToken: string,
-  { withLinks = true }: { withLinks?: boolean } = {},
+  { withLinks = true, priority = "background" }: { withLinks?: boolean; priority?: OlistCallPriority } = {},
 ): Promise<FranchiseStatement> {
   const { data: sessions, error: sessionsError } = await admin.from("checkout_sessions")
     .select(
@@ -103,7 +104,7 @@ export async function buildFranchiseStatement(
   const missingInvoiceLinks = (sessions || [])
     .filter((session) => session.olist_invoice_id && !session.olist_invoice_url)
     .slice(0, 10);
-  if (olistToken && missingInvoiceLinks.length) {
+  if (withLinks && olistToken && missingInvoiceLinks.length) {
     await Promise.all(missingInvoiceLinks.map(async (session) => {
       try {
         const invoice = await getOlistInvoice(String(session.olist_invoice_id), olistToken);
@@ -193,7 +194,7 @@ export async function buildFranchiseStatement(
         .map((value) => String(value || "").trim()).filter(Boolean),
     )];
     if (olistToken && documents.size) {
-      setOlistCallPriority("background");
+      setOlistCallPriority(priority);
       const contactNames = new Set<string>();
       for (const document of documents) {
         for (const name of await findOlistContactNamesByDocument(document, names, olistToken)) {

@@ -26,7 +26,7 @@ import {
   UserRound,
   WalletCards,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import { gsap } from "gsap";
 import logo from "@/assets/tpp-logo-natal.webp";
 import bravectoImage from "@/assets/bravecto.jpg";
@@ -55,6 +55,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { isDeadSessionError, sessionClaimHeaders } from "@/lib/checkoutSession";
 import { useSubscription } from "@/contexts/SubscriptionContext";
+import { PriceLoading } from "@/components/PriceLoading";
+import { usePricesLoading } from "@/hooks/usePricesLoading";
 import { useSubscriberPrices } from "@/hooks/useSubscriberPrices";
 import { useFranchisePrices } from "@/hooks/useFranchisePrices";
 import { useCustomerPrices } from "@/hooks/useCustomerPrices";
@@ -2040,7 +2042,7 @@ function Choice({
         aria-hidden
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${active ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-white"}`}
       >
-        {active && <Check className="h-3 w-3" strokeWidth={3} />}
+        {active && <Check className="h-3 w-3" />}
       </span>
     </button>
   );
@@ -3073,7 +3075,7 @@ function CheckLine({
         aria-hidden
         className="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-slate-300 bg-white text-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300 peer-checked:border-blue-900 peer-checked:bg-blue-900"
       >
-        {checked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+        {checked && <Check className="h-3.5 w-3.5" />}
       </span>
       <span className="leading-snug">{label}</span>
     </label>
@@ -3261,6 +3263,8 @@ function CheckoutBag({
   const { getSubscriberPrice } = useSubscriberPrices();
   const { isFranchisee, getFranchisePrice } = useFranchisePrices();
   const { getCustomerPrice } = useCustomerPrices();
+  // Com o resumo do servidor o valor já é definitivo.
+  const pricesLoading = usePricesLoading() && !summary;
   const catalogPrices = new Map(
     cartItems.map((item) => [item.variantId, getCustomerPrice(item.variantId) ?? Number(item.price.amount)]),
   );
@@ -3371,15 +3375,15 @@ function CheckoutBag({
                   const { catalog, effective, hasDiscount } = pricing(item);
                   return (
                     <div className="text-right">
-                      {hasDiscount && (
+                      {!pricesLoading && hasDiscount && (
                         <p className="text-[11px] text-slate-400 line-through">
                           {money(catalog * item.quantity)}
                         </p>
                       )}
                       <p className="text-sm font-bold text-slate-950 sm:text-base">
-                        {money(effective * item.quantity)}
+                        {pricesLoading ? <PriceLoading className="w-16" /> : money(effective * item.quantity)}
                       </p>
-                      {hasDiscount && (
+                      {!pricesLoading && hasDiscount && (
                         <p className="text-[11px] font-semibold text-emerald-700">
                           Seu desconto aplicado
                         </p>
@@ -3552,6 +3556,7 @@ function SummaryTotals({
   const { getSubscriberPrice } = useSubscriberPrices();
   const { getFranchisePrice, isFranchisee } = useFranchisePrices();
   const { getCustomerPrice } = useCustomerPrices();
+  const pricesLoading = usePricesLoading() && !summary;
   const cartSubtotal = cartItems.reduce(
     (total, item) => {
       const regular = getCustomerPrice(item.variantId) ?? Number(item.price.amount);
@@ -3594,9 +3599,9 @@ function SummaryTotals({
     <div className="space-y-3 text-sm text-slate-600">
       <div className="flex justify-between">
         <span>Valor dos produtos</span>
-        <span className="font-medium text-slate-900">{money(subtotal)}</span>
+        <span className="font-medium text-slate-900">{pricesLoading ? <PriceLoading className="w-20" /> : money(subtotal)}</span>
       </div>
-      {discount > 0 && (
+      {!pricesLoading && discount > 0 && (
         <div className="flex justify-between text-emerald-700">
           <span>Total de descontos</span>
           <span className="font-semibold">-{money(discount)}</span>
@@ -3640,7 +3645,7 @@ function SummaryTotals({
       )}
       <div className="flex justify-between border-t border-slate-200 pt-4 text-xl font-bold text-slate-950">
         <span>Total</span>
-        <span>{money(displayTotal)}</span>
+        <span>{pricesLoading ? <PriceLoading /> : money(displayTotal)}</span>
       </div>
       {activeCardPlan && activeCardPlan.installments > 1 && (
         <p className="text-right text-xs text-slate-500">
@@ -3692,6 +3697,7 @@ function MobileOrderSummary({
 }) {
   const { getCustomerPrice } = useCustomerPrices();
   const { isFranchisee } = useFranchisePrices();
+  const pricesLoading = usePricesLoading() && !summary;
   const itemCount =
     summary?.items.reduce((total, item) => total + item.quantity, 0) ??
     cartItems.reduce((total, item) => total + item.quantity, 0);
@@ -3729,7 +3735,7 @@ function MobileOrderSummary({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-sm font-bold text-blue-950">
-          {money(headerDisplayTotal)}
+          {pricesLoading ? <PriceLoading className="w-20" /> : money(headerDisplayTotal)}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 group-open:rotate-180" />
         </span>
       </summary>

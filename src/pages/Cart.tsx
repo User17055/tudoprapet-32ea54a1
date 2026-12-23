@@ -13,7 +13,7 @@ import {
   Store,
   Trash2,
   AlertTriangle,
-} from "lucide-react";
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CouponInput } from "@/components/CouponInput";
 import { useSubscription } from "@/contexts/SubscriptionContext";
@@ -27,6 +27,8 @@ import { goToCheckout } from "@/lib/checkout";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { customCheckoutEnabled, startCustomCheckout } from "@/lib/customCheckout";
+import { PriceLoading } from "@/components/PriceLoading";
+import { usePricesLoading } from "@/hooks/usePricesLoading";
 import { useCartAvailability } from "@/hooks/useCartAvailability";
 import { FranchiseOpenOrderCartActions } from "@/components/FranchiseOpenOrderCartActions";
 
@@ -48,6 +50,7 @@ const Cart = () => {
   const { getSubscriberPrice } = useSubscriberPrices();
   const { getCustomerPrice } = useCustomerPrices();
   const { isFranchisee, getFranchisePrice, loading: franchiseLoading } = useFranchisePrices();
+  const pricesLoading = usePricesLoading();
   const customerIsSubscribed = isSubscribed && !isFranchisee;
   const {
     loading: availabilityLoading,
@@ -153,6 +156,10 @@ const Cart = () => {
           );
           if (error) throw error;
           if (handleFranchisePriceBlocked(data)) return;
+          if (data?.code === "franchise_overdue") {
+            toast.error(data.error);
+            return;
+          }
           if (data?.checkoutUrl) {
             clearCart();
             goToCheckout(data.checkoutUrl);
@@ -348,13 +355,13 @@ const Cart = () => {
                         </div>
 
                         <div className="text-right">
-                          {((hasFranchisePrice && franchisePrice < regularPrice) || hasSubscriberPrice) && (
+                          {!pricesLoading && ((hasFranchisePrice && franchisePrice < regularPrice) || hasSubscriberPrice) && (
                             <p className="whitespace-nowrap text-[11px] leading-none text-muted-foreground line-through">
                               R$ {regularLineTotal.toFixed(2).replace(".", ",")}
                             </p>
                           )}
                           <p className="whitespace-nowrap font-display text-sm font-bold text-primary">
-                            R$ {lineTotal.toFixed(2).replace(".", ",")}
+                            {pricesLoading ? <PriceLoading className="w-16" /> : <>R$ {lineTotal.toFixed(2).replace(".", ",")}</>}
                           </p>
                           {hasSubscriberPrice && (
                             <p className="whitespace-nowrap text-[10px] font-semibold leading-none text-primary">
@@ -393,7 +400,7 @@ const Cart = () => {
                   <span className="text-sm font-medium text-muted-foreground">Subtotal</span>
                   <div className="text-right">
                     <span className="inline-block font-display text-2xl font-900 text-primary">
-                      R$ {displayTotalPrice.toFixed(2).replace(".", ",")}
+                      {pricesLoading || availabilityLoading ? <PriceLoading /> : <>R$ {displayTotalPrice.toFixed(2).replace(".", ",")}</>}
                     </span>
                     {franchiseDiscount > 0 ? (
                       <span className="block text-[11px] font-semibold text-emerald-600">
@@ -453,7 +460,7 @@ const Cart = () => {
                 </span>
                 <div className="text-right">
                   <span ref={subtotalRef} className="inline-block font-display text-2xl font-900 text-primary">
-                    R$ {displayTotalPrice.toFixed(2).replace(".", ",")}
+                    {pricesLoading || availabilityLoading ? <PriceLoading /> : <>R$ {displayTotalPrice.toFixed(2).replace(".", ",")}</>}
                   </span>
                   {clubDiscount > 0 && (
                     <span className="block text-[11px] font-semibold text-primary">

@@ -9,7 +9,13 @@ import { fetchAllRows } from "../_shared/fetch-all-rows.ts";
 const PAID = new Set(["received", "paid"]);
 const OPEN = new Set(["pending", "processing", "confirmed", "overdue"]);
 
-interface ProfileRow { user_id: string; name: string | null; email: string | null }
+interface ProfileRow {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  company_trade_name: string | null;
+  company_legal_name: string | null;
+}
 interface SessionRow { id: string; user_id: string }
 interface PaymentRow { checkout_session_id: string; amount: number; status: string }
 interface CreditRow {
@@ -32,7 +38,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const profiles = await fetchAllRows<ProfileRow>(admin, "profiles", "user_id,name,email", {
+    const profiles = await fetchAllRows<ProfileRow>(admin, "profiles", "user_id,name,email,company_trade_name,company_legal_name", {
       orderBy: "user_id",
       filter: (query) => query.eq("is_franchisee", true),
     });
@@ -86,10 +92,12 @@ Deno.serve(async (req) => {
           userId: profile.user_id,
           name: profile.name || profile.email || "Franquia",
           email: profile.email,
+          company: profile.company_trade_name || profile.company_legal_name || null,
           ...t,
           blocked,
           manuallyBlocked: Boolean(credit?.manually_blocked),
           skipPaymentBlock: Boolean(credit?.skip_payment_block),
+          blockOnAnyOpenInvoice: Boolean(credit?.block_on_any_open_invoice),
         };
       })
       .sort((a, b) => b.overdueAmount - a.overdueAmount || b.openAmount - a.openAmount);

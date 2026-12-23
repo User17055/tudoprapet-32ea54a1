@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Category } from "@/hooks/useCategoryTree";
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Grid2X2, Package } from "lucide-react";
+import { ChevronLeft, ChevronRight, Grid2X2, Package } from "@/components/icons";
 import { ProductCard } from "@/components/ProductCard";
 import type { Category } from "@/hooks/useCategoryTree";
 import type { MegaMenuItem } from "@/components/MegaMenu";
@@ -125,7 +125,7 @@ export const MobileCategoryNav = ({ items, childrenOf, isActive, onNavigate, foo
     <div role="dialog" aria-label="Categorias" className="fixed inset-0 z-[100] flex flex-col bg-white lg:hidden">
       <header className="flex h-20 shrink-0 items-center justify-between border-b border-[#ededed] px-5">
         <button type="button" onClick={handleBack} className="flex h-11 w-11 items-center justify-start text-[#171717]" aria-label="Voltar">
-          <ChevronLeft className="h-8 w-8" strokeWidth={2.5} />
+          <ChevronLeft className="h-8 w-8" />
         </button>
         <h1 className="mr-auto font-display text-xl font-black uppercase tracking-tight text-[#171717]">
           {selectedCategory?.name || "Categorias"}
@@ -186,7 +186,7 @@ export const MobileCategoryNav = ({ items, childrenOf, isActive, onNavigate, foo
                   <Package className="h-8 w-8 text-[#b8b8b8]" />
                 )}
               </div>
-              <ChevronRight className="h-7 w-7 text-[#333]" strokeWidth={3} />
+              <ChevronRight className="h-7 w-7 text-[#333]" />
             </>
           );
           if (hasChildren) {
@@ -226,7 +226,7 @@ export const MobileCategoryNav = ({ items, childrenOf, isActive, onNavigate, foo
                   <span className="text-[15px] font-black uppercase leading-tight text-[#202124]">
                     {category.name}
                   </span>
-                  <ChevronRight className="h-7 w-7 shrink-0 text-[#333]" strokeWidth={3} />
+                  <ChevronRight className="h-7 w-7 shrink-0 text-[#333]" />
                 </Link>
               ))}
               <Link
@@ -235,7 +235,7 @@ export const MobileCategoryNav = ({ items, childrenOf, isActive, onNavigate, foo
                 className="flex min-h-24 items-center justify-between border-b border-[#eeeeee] py-5"
               >
                 <span className="text-[15px] font-black uppercase leading-tight text-[#202124]">Ver todos</span>
-                <ChevronRight className="h-7 w-7 shrink-0 text-[#333]" strokeWidth={3} />
+                <ChevronRight className="h-7 w-7 shrink-0 text-[#333]" />
               </Link>
             </nav>
 

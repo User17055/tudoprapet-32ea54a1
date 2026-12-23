@@ -55,7 +55,7 @@ import {
   Wallet,
 
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/icons";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";

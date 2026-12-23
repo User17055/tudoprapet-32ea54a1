@@ -1,4 +1,4 @@
-import { Instagram, Mail, MessageCircle } from "lucide-react";
+import { Instagram, Mail, MessageCircle } from "@/components/icons";
 import { Link } from "react-router-dom";
 import { ChristmasFooterDecor } from "@/components/ChristmasTheme";
 

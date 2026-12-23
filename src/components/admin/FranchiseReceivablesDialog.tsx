@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, Loader2, ReceiptText } from "lucide-react";
+import { AlertCircle, Loader2, ReceiptText } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

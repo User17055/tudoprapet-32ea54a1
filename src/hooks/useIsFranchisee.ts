@@ -37,30 +37,27 @@ export function useIsFranchisee() {
   const [isFranchisee, setIsFranchisee] = useState(
     hasCachedProfile ? cachedIsFranchisee : false,
   );
-  const [loading, setLoading] = useState(authLoading || Boolean(user && !hasCachedProfile));
+  // Usuário já conferido (com sucesso ou falha).
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading) {
-      setLoading(true);
-      return;
-    }
+    if (authLoading) return;
 
     if (!user) {
       cachedUserId = null;
       cachedIsFranchisee = false;
       setIsFranchisee(false);
-      setLoading(false);
+      setCheckedUserId(null);
       return;
     }
 
     if (cachedUserId === user.id) {
       setIsFranchisee(cachedIsFranchisee);
-      setLoading(false);
+      setCheckedUserId(user.id);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
     fetchIsFranchisee(user.id)
       .then((value) => {
         if (!cancelled) setIsFranchisee(value);
@@ -70,12 +67,15 @@ export function useIsFranchisee() {
         if (!cancelled) setIsFranchisee(false);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setCheckedUserId(user.id);
       });
     return () => {
       cancelled = true;
     };
   }, [authLoading, user]);
 
-  return { isFranchisee, loading };
+  return {
+    isFranchisee: hasCachedProfile ? cachedIsFranchisee : isFranchisee,
+    loading: authLoading || Boolean(user && !hasCachedProfile && checkedUserId !== user.id),
+  };
 }

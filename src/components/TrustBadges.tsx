@@ -1,4 +1,4 @@
-import { BadgeCheck, Clock3, Store, Truck } from "lucide-react";
+import { BadgeCheck, Clock3, Store, Truck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

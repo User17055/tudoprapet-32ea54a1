@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Sparkles, Stethoscope, ShoppingBag, Crown, Truck, Flame } from "lucide-react";
+import { Sparkles, Stethoscope, ShoppingBag, Crown, Truck, Flame } from "@/components/icons";
 import heroPets from "@/assets/hero-petzen.png";
 
 export const HeroSection = () => {

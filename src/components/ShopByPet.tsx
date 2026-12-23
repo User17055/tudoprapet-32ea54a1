@@ -1,4 +1,4 @@
-import { Dog, Cat, Bird, Fish, Rabbit, ArrowRight } from "lucide-react";
+import { Dog, Cat, Bird, Fish, Rabbit, ArrowRight } from "@/components/icons";
 import { useNavigate } from "react-router-dom";
 
 const pets = [

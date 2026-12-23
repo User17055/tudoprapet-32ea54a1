@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons";
 
 // Tela de consentimento OAuth 2.1. O Supabase redireciona o usuário para cá
 // quando um cliente (ChatGPT, Claude, Lovable) pede acesso à conta.

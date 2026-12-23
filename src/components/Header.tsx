@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Loader2, Menu, MessageCircle, Package, Search, Store, User, WalletCards, X } from "lucide-react";
+import { Loader2, Menu, MessageCircle, Package, Search, Store, User, WalletCards, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CartDrawer } from "@/components/CartDrawer";
 import { MegaMenu, type MegaMenuItem } from "@/components/MegaMenu";
@@ -72,7 +72,7 @@ export const Header = () => {
   const { isFranchisee, loading: franchiseeLoading } = useIsFranchisee();
   const { blockedVariantIds } = useClientSaleVisibility();
   const { getSubscriberPrice, loading: subscriberPricesLoading } = useSubscriberPrices();
-  const { getCustomerPrice } = useCustomerPrices();
+  const { getCustomerPrice, loading: customerPricesLoading } = useCustomerPrices();
   const navigate = useNavigate();
   const location = useLocation();
   const { categories, rootCats, childrenOf, loading: categoriesLoading } = useCategoryTree();
@@ -193,7 +193,7 @@ export const Header = () => {
 
   const renderSearchPreview = () => {
     if (!searchPreviewOpen || search.trim().length < 2) return null;
-    const waitingForAudience = audienceLoading || franchiseeLoading || subscriberPricesLoading;
+    const waitingForAudience = audienceLoading || franchiseeLoading || subscriberPricesLoading || customerPricesLoading;
     const loading = searchLoading || waitingForAudience;
     const suggestions = buildSearchSuggestions(search, searchResults);
 
@@ -415,7 +415,7 @@ export const Header = () => {
             className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-transparent text-primary transition-colors hover:text-primary/75"
             aria-label="Pesquisar"
           >
-            <Search className="h-6 w-6" strokeWidth={2.5} />
+            <Search className="h-6 w-6" />
           </button>
           {renderSearchPreview()}
         </form>
@@ -424,7 +424,7 @@ export const Header = () => {
           {user ? (
             <Link to="/perfil" aria-label="Abrir minha conta">
               <Button variant="ghost" size="sm" className="h-10 max-w-[180px] gap-2 bg-transparent px-2 text-primary shadow-none hover:bg-transparent hover:text-primary/80">
-                <User className="!h-6 !w-6" strokeWidth={2.3} />
+                <User className="!h-6 !w-6" />
                 <span className="max-w-[135px] truncate text-sm font-bold">
                   {user.user_metadata?.first_name ||
                     user.user_metadata?.name ||
@@ -439,7 +439,7 @@ export const Header = () => {
                 variant="ghost"
                 className="h-10 w-10 bg-transparent p-0 text-primary shadow-none hover:bg-transparent hover:text-primary/80"
               >
-                <User className="!h-6 !w-6" strokeWidth={2.3} />
+                <User className="!h-6 !w-6" />
               </Button>
             </Link>
           )}

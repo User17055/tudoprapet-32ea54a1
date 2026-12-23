@@ -15,7 +15,7 @@ import {
   Store,
   Users,
   Wrench,
-} from "lucide-react";
+} from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
@@ -90,7 +90,7 @@ export default function OverviewTab() {
       }),
       supabase.from("club_members").select("id", { count: "exact", head: true }).eq("is_active", true),
       supabase.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin"),
-      supabase.from("site_maintenance").select("enabled").eq("id", true).maybeSingle(),
+      supabase.from("site_maintenance").select("enabled,ends_at").eq("id", true).maybeSingle(),
       supabase.functions.invoke("admin-orders", { body: { action: "list", limit: 8 } }),
       supabase.rpc("admin_sales_fiscal_health"),
       supabase.rpc("admin_automation_status"),
@@ -120,7 +120,8 @@ export default function OverviewTab() {
       recentOrders: orderPayload.orders || [],
       pendingSales: orderPayload.recovery?.pending || 0,
       failedCheckouts: (orderPayload.checkoutLogs || []).filter((entry) => entry.success === false).length,
-      maintenance: Boolean(maintenance.data?.enabled),
+      // Vencido o prazo a loja já está aberta, mesmo com `enabled` ligado (ver useMaintenanceMode).
+      maintenance: Boolean(maintenance.data?.enabled && maintenance.data.ends_at && Date.parse(maintenance.data.ends_at) > Date.now()),
     });
     setLoading(false);
   };
@@ -149,34 +150,26 @@ export default function OverviewTab() {
   return (
     <div className="space-y-6">
       {/* Boas-vindas com o estado da operação em uma frase. */}
-      <section className="relative overflow-hidden rounded-2xl bg-[hsl(var(--admin-sidebar))] p-6 text-white sm:p-8">
-        <div
-          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[hsl(var(--admin-gold))]/15 blur-2xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(hsl(0_0%_100%/0.08)_1px,transparent_1.5px)] [background-size:18px_18px]"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <section className="rounded-xl border bg-card p-5 sm:p-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-medium text-white/65">{today}</p>
+            <p className="text-sm font-medium text-muted-foreground">{today}</p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
               {greeting()}{firstName ? `, ${firstName}` : ""}!
             </h2>
-            <p className="mt-2 flex items-center gap-2 text-sm text-white/80">
+            <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" /> Conferindo a operação...
                 </>
               ) : alertCount > 0 ? (
                 <>
-                  <AlertTriangle className="h-4 w-4 text-[hsl(var(--admin-gold))]" />
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
                   {alertCount === 1 ? "Há 1 ponto que precisa da sua atenção." : `Há ${alertCount} pontos que precisam da sua atenção.`}
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Nenhum alerta operacional no momento.
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Nenhum alerta operacional no momento.
                 </>
               )}
             </p>
@@ -190,9 +183,9 @@ export default function OverviewTab() {
               <Link
                 key={to}
                 to={to}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15 transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
               >
-                <Icon className="h-4 w-4 text-[hsl(var(--admin-gold))]" />
+                <Icon className="h-4 w-4 text-primary" />
                 {label}
               </Link>
             ))}
@@ -204,7 +197,7 @@ export default function OverviewTab() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, color, to }) => (
           <Link key={label} to={to} className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-primary/30">
+            <Card className="h-full transition-colors group-hover:border-primary/30">
               <CardContent className="p-4 sm:p-5">
                 <div className="flex items-start justify-between">
                   <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", color)}>
@@ -224,14 +217,14 @@ export default function OverviewTab() {
         ))}
       </div>
 
-      {!loading && alertCount > 0 && (
-        <Card className="border-amber-200 bg-amber-50/70">
+      {loading ? <Skeleton className="h-[126px] rounded-xl" /> : alertCount > 0 && (
+        <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-amber-900">
-              <AlertTriangle className="h-5 w-5" /> Atenção necessária
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertTriangle className="h-5 w-5 text-amber-600" /> Atenção necessária
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-2 pt-0 text-sm text-amber-900 md:grid-cols-3">
+          <CardContent className="grid gap-2 pt-0 text-sm md:grid-cols-3">
             {data.maintenance && <StatusLink to="/admin?tab=maintenance" icon={Wrench} text="A loja está em manutenção" />}
             {data.pendingSales > 0 && <StatusLink to="/admin?tab=orders" icon={Package} text={`${data.pendingSales} venda(s) aguardando sincronização`} />}
             {data.failedCheckouts > 0 && <StatusLink to="/admin?tab=orders" icon={AlertTriangle} text={`${data.failedCheckouts} falha(s) recente(s) no checkout`} />}
@@ -349,8 +342,8 @@ function QuickLink({ to, icon: Icon, label }: { to: string; icon: typeof Package
 
 function StatusLink({ to, icon: Icon, text }: { to: string; icon: typeof Package; text: string }) {
   return (
-    <Link to={to} className="flex items-center gap-2 rounded-lg bg-white/70 p-3 font-medium hover:bg-white">
-      <Icon className="h-4 w-4 shrink-0" /> <span>{text}</span>
+    <Link to={to} className="flex items-center gap-2 rounded-lg border p-3 font-medium transition-colors hover:bg-accent">
+      <Icon className="h-4 w-4 shrink-0 text-amber-600" /> <span>{text}</span>
     </Link>
   );
 }

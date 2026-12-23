@@ -5,13 +5,14 @@ import { useAuth } from "@/contexts/AuthContext";
 export function useIsAdmin() {
   const { user, loading: authLoading } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // Usuário já conferido; enquanto não for o atual, a permissão está carregando.
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
       setIsAdmin(false);
-      setLoading(false);
+      setCheckedUserId(null);
       return;
     }
     let cancelled = false;
@@ -24,7 +25,7 @@ export function useIsAdmin() {
         .maybeSingle();
       if (!cancelled) {
         setIsAdmin(!error && !!data);
-        setLoading(false);
+        setCheckedUserId(user.id);
       }
     })();
     return () => {
@@ -32,5 +33,5 @@ export function useIsAdmin() {
     };
   }, [user, authLoading]);
 
-  return { isAdmin, loading: loading || authLoading };
+  return { isAdmin, loading: authLoading || Boolean(user && checkedUserId !== user.id) };
 }
