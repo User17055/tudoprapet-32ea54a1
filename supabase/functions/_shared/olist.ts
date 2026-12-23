@@ -441,6 +441,20 @@ function noteOlistBlock() {
   });
 }
 
+/** O registro consultado não existe (mais) na Olist: foi excluído. */
+export class OlistNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OlistNotFoundError";
+  }
+}
+
+// Códigos da API: 20 = consulta sem registros; 32 = registro não localizado.
+function lookupError(payload: any): Error {
+  const message = responseErrors(payload);
+  return Number(payload?.retorno?.codigo_erro) === 20 ? new OlistNotFoundError(message) : new Error(message);
+}
+
 async function olistPost(url: string, token: string, fields: Record<string, string>): Promise<any> {
   await olistThrottle();
   const response = await fetch(url, {
@@ -453,6 +467,7 @@ async function olistPost(url: string, token: string, fields: Record<string, stri
   if (payload?.retorno?.status === "Erro" && Number(payload?.retorno?.codigo_erro) !== 20) {
     const message = responseErrors(payload);
     if (message.includes("API Bloqueada")) noteOlistBlock();
+    if (Number(payload.retorno.codigo_erro) === 32) throw new OlistNotFoundError(message);
     throw new Error(message);
   }
   return payload;
@@ -519,7 +534,7 @@ export interface OlistOrderOrigin {
 export async function getOlistOrderOrigin(id: string, token: string): Promise<OlistOrderOrigin> {
   const payload = await olistPost(OLIST_ORDER_GET_URL, token, { id });
   const order = payload?.retorno?.pedido;
-  if (!order?.id) throw new Error(responseErrors(payload));
+  if (!order?.id) throw lookupError(payload);
   return {
     createdBySite: String(order.obs || "").includes(FRANCHISE_ORDER_MARKER),
     situation: String(order.situacao || "").trim(),
@@ -737,30 +752,40 @@ export function avulsaReceivableStatus(
   return "pending";
 }
 
+const sameName = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
 /**
- * Contato da Olist localizado pelo CNPJ/CPF. A pesquisa exige o campo `pesquisa`
- * (nome ou código), então mandamos o nome e confirmamos pelo cpf_cnpj exato da
- * resposta, para nunca pegar um homônimo.
+ * Nomes dos contatos da Olist com exatamente este CNPJ/CPF (pode haver mais de
+ * um cadastro). A pesquisa exige `pesquisa` (parte do nome), então tenta cada
+ * nome conhecido e o começo dele, sempre confirmando o documento na resposta.
  */
-export async function findOlistContactByCnpj(
+export async function findOlistContactNamesByDocument(
   cpfCnpj: string,
-  name: string,
+  names: string[],
   token: string,
-): Promise<{ id: string; name: string } | null> {
+): Promise<string[]> {
   const digits = cpfCnpj.replace(/\D/g, "");
-  if (!digits) return null;
-  const payload = await olistPost(OLIST_CONTACTS_SEARCH_URL, token, {
-    pesquisa: truncate(name || digits, 100),
-    cpf_cnpj: digits,
-  });
-  if (Number(payload?.retorno?.codigo_erro) === 20) return null;
-  for (const entry of payload?.retorno?.contatos ?? []) {
-    const contact = entry?.contato ?? entry;
-    if (String(contact?.cpf_cnpj || "").replace(/\D/g, "") === digits && contact?.nome) {
-      return { id: String(contact.id), name: String(contact.nome) };
-    }
+  if (!digits) return [];
+  const terms = new Set(
+    names.map((name) => name.trim()).filter(Boolean)
+      .flatMap((name) => [name, name.split(/\s+/).slice(0, 2).join(" ")]),
+  );
+  for (const term of terms) {
+    const payload = await olistPost(OLIST_CONTACTS_SEARCH_URL, token, {
+      pesquisa: truncate(term, 100),
+      cpf_cnpj: digits,
+    });
+    if (Number(payload?.retorno?.codigo_erro) === 20) continue;
+    const found = (payload?.retorno?.contatos ?? [])
+      .map((entry: any) => entry?.contato ?? entry)
+      .filter((contact: any) =>
+        contact?.nome && String(contact.cpf_cnpj || "").replace(/\D/g, "") === digits
+      )
+      .map((contact: any) => String(contact.nome));
+    if (found.length) return [...new Set<string>(found)];
   }
-  return null;
+  return [];
 }
 
 /**
@@ -785,7 +810,8 @@ export async function listOlistReceivablesByClientName(
     const contas = payload?.retorno?.contas ?? [];
     for (const entry of contas) {
       const conta = entry?.conta ?? entry;
-      if (!conta?.id) continue;
+      // A pesquisa é por parte do nome: conta de outro cliente nunca pode vazar.
+      if (!conta?.id || sameName(String(conta.nome_cliente || "")) !== sameName(name)) continue;
       out.push({
         id: String(conta.id),
         clientName: String(conta.nome_cliente || ""),
@@ -952,7 +978,7 @@ export async function getOlistReceivable(id: string, token: string): Promise<Oli
     obter_link_boleto: "S",
   });
   const account = payload?.retorno?.conta;
-  if (!account?.id) throw new Error(responseErrors(payload));
+  if (!account?.id) throw lookupError(payload);
   return {
     id: String(account.id),
     status: String(account.situacao || "aberto").toLowerCase(),
@@ -962,6 +988,29 @@ export async function getOlistReceivable(id: string, token: string): Promise<Oli
     balance: Number(account.saldo),
     boletoUrl: typeof account.link_boleto === "string" ? account.link_boleto : null,
   };
+}
+
+/**
+ * A cobrança deixou de existir na Olist: a conta foi excluída E o pedido foi
+ * cancelado ou excluído. Só a falta da conta não basta (podem relançá-la).
+ */
+export async function isOlistChargeGone(
+  receivableId: string,
+  orderId: string,
+  token: string,
+): Promise<boolean> {
+  try {
+    await getOlistReceivable(receivableId, token);
+    return false;
+  } catch (error) {
+    if (!(error instanceof OlistNotFoundError)) throw error;
+  }
+  try {
+    return /^cancelad/i.test((await getOlistOrderOrigin(orderId, token)).situation);
+  } catch (error) {
+    if (error instanceof OlistNotFoundError) return true;
+    throw error;
+  }
 }
 
 export async function settleOlistReceivable(

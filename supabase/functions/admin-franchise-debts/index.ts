@@ -3,10 +3,9 @@ import { requireAdmin } from "../_shared/auth.ts";
 import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
 import { fetchAllRows } from "../_shared/fetch-all-rows.ts";
 
-// Somente leitura: lista as franquias com cobranças em aberto/vencidas, com o
-// mesmo status que a trava de pagamento usa (boletos do site). Não chama a
-// Olist, para não gastar o limite da API — as avulsas aparecem no detalhe de
-// cada franquia (admin-franchise-receivables).
+// Somente leitura: lista TODAS as franquias com o total dos boletos do site, o
+// mesmo status que a trava de pagamento usa. Não chama a Olist: a tela soma as
+// avulsas depois, uma franquia por vez (admin-franchise-receivables).
 const PAID = new Set(["received", "paid"]);
 const OPEN = new Set(["pending", "processing", "confirmed", "overdue"]);
 
@@ -93,7 +92,6 @@ Deno.serve(async (req) => {
           skipPaymentBlock: Boolean(credit?.skip_payment_block),
         };
       })
-      .filter((franchise) => franchise.openCount > 0 || franchise.blocked)
       .sort((a, b) => b.overdueAmount - a.overdueAmount || b.openAmount - a.openAmount);
 
     const summary = {

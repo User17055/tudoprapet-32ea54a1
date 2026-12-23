@@ -6,7 +6,7 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   avulsaReceivableStatus,
-  findOlistContactByCnpj,
+  findOlistContactNamesByDocument,
   getOlistInvoice,
   getOlistReceivable,
   listOlistReceivablesByClientName,
@@ -48,6 +48,8 @@ export interface FranchiseStatementSummary {
 export interface FranchiseStatement {
   payments: FranchisePaymentEntry[];
   summary: FranchiseStatementSummary;
+  /** false = a Olist não respondeu ou não há cadastro com o CNPJ/CPF: faltam avulsas. */
+  olistChecked: boolean;
 }
 
 const PAID = new Set(["received", "paid"]);
@@ -85,6 +87,7 @@ export async function buildFranchiseStatement(
   admin: SupabaseClient,
   userId: string,
   olistToken: string,
+  { withLinks = true }: { withLinks?: boolean } = {},
 ): Promise<FranchiseStatement> {
   const { data: sessions, error: sessionsError } = await admin.from("checkout_sessions")
     .select(
@@ -120,12 +123,10 @@ export async function buildFranchiseStatement(
   }
 
   const sessionIds = (sessions || []).map((session) => session.id);
-  if (!sessionIds.length) {
-    return { payments: [], summary: summarizeFranchiseStatement([]) };
-  }
-
   // leitura-limitada: pagamentos dos ate 100 pedidos (limit 100 nas sessões acima)
-  const { data: paymentRows, error: paymentsError } = await admin.from("payments")
+  const { data: paymentRows, error: paymentsError } = !sessionIds.length
+    ? { data: [], error: null }
+    : await admin.from("payments")
     .select(
       "id,checkout_session_id,amount,status,due_date,provider_payment_id,provider_payment_url,created_at",
     )
@@ -143,7 +144,8 @@ export async function buildFranchiseStatement(
 
   const payments: FranchisePaymentEntry[] = (sessions || []).flatMap((session) => {
     const payment = latestBySession.get(session.id);
-    if (!payment && !session.olist_order_id) return [];
+    // Sem pedido e sem conta na Olist, o checkout não chegou a virar cobrança.
+    if (!session.olist_order_id && !payment?.provider_payment_id) return [];
     return [{
       id: String(payment?.id || session.id),
       checkoutSessionId: session.id,
@@ -169,19 +171,36 @@ export async function buildFranchiseStatement(
   });
 
   // Avulsas: contas a receber lançadas direto na Olist. Resolve o cliente pelo
-  // CNPJ da própria franquia e acrescenta as que o site não criou. Falha aqui
+  // CNPJ/CPF da própria franquia (cadastro e pedidos) e acrescenta as que o site não criou. Falha aqui
   // nunca derruba o extrato.
   // shortcut: consulta a Olist a cada chamada (2-4 requisições, background); se
   // ficar pesado, cachear um snapshot por franquia no banco.
+  let olistChecked = false;
   try {
-    const snapshot = (sessions || [])
-      .map((session) => session.customer_snapshot as { name?: string; cpfCnpj?: string } | null)
-      .find((customer) => customer?.cpfCnpj);
-    const cnpj = String(snapshot?.cpfCnpj || "").replace(/\D/g, "");
-    if (olistToken && cnpj) {
+    const { data: profile, error: profileError } = await admin.from("profiles")
+      .select("name,cpf,cnpj,company_legal_name")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const snapshots = (sessions || [])
+      .map((session) => session.customer_snapshot as { name?: string; cpfCnpj?: string } | null);
+    const documents = new Set(
+      [profile?.cnpj, profile?.cpf, ...snapshots.map((customer) => customer?.cpfCnpj)]
+        .map((value) => String(value || "").replace(/\D/g, "")).filter(Boolean),
+    );
+    const names = [...new Set(
+      [profile?.company_legal_name, ...snapshots.map((customer) => customer?.name), profile?.name]
+        .map((value) => String(value || "").trim()).filter(Boolean),
+    )];
+    if (olistToken && documents.size) {
       setOlistCallPriority("background");
-      const contact = await findOlistContactByCnpj(cnpj, snapshot?.name || "", olistToken);
-      if (contact) {
+      const contactNames = new Set<string>();
+      for (const document of documents) {
+        for (const name of await findOlistContactNamesByDocument(document, names, olistToken)) {
+          contactNames.add(name);
+        }
+      }
+      if (contactNames.size) {
         const siteReceivableIds = new Set(
           (paymentRows || [])
             .map((payment) => (payment.provider_payment_id ? String(payment.provider_payment_id) : ""))
@@ -190,8 +209,13 @@ export async function buildFranchiseStatement(
         const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" })
           .format(new Date());
         const avulsas: FranchisePaymentEntry[] = [];
-        for (const receivable of await listOlistReceivablesByClientName(contact.name, olistToken)) {
+        const receivables = [];
+        for (const name of contactNames) {
+          receivables.push(...await listOlistReceivablesByClientName(name, olistToken));
+        }
+        for (const receivable of receivables) {
           if (siteReceivableIds.has(receivable.id)) continue;
+          siteReceivableIds.add(receivable.id);
           if (["cancelado", "cancelada"].includes(receivable.status)) continue;
           avulsas.push({
             id: `olist-${receivable.id}`,
@@ -221,7 +245,7 @@ export async function buildFranchiseStatement(
         // Olist não devolver link (ex.: recusa boleto vencido), fica "Lançada na
         // Olist". Falha por item não derruba.
         // shortcut: teto de 12 chamadas por carregamento; se precisar mais, paginar.
-        const needLink = avulsas
+        const needLink = (withLinks ? avulsas : [])
           .filter((entry) => entry.status === "overdue" || entry.status === "pending")
           .slice(0, 12);
         await Promise.all(needLink.map(async (entry) => {
@@ -233,11 +257,12 @@ export async function buildFranchiseStatement(
           }
         }));
         payments.push(...avulsas);
+        olistChecked = true;
       }
     }
   } catch (avulsaError) {
     console.error("franchise-statement avulsas:", avulsaError);
   }
 
-  return { payments, summary: summarizeFranchiseStatement(payments) };
+  return { payments, summary: summarizeFranchiseStatement(payments), olistChecked };
 }

@@ -29,8 +29,14 @@ Deno.serve(async (req) => {
     if (!profile?.is_franchisee) return errorResponse("O usuário não é franqueado", 409);
 
     const olistToken = Deno.env.get("OLIST_API_TOKEN") || Deno.env.get("TINY_API_TOKEN") || "";
-    const statement = await buildFranchiseStatement(admin, userId, olistToken);
-    return jsonResponse(statement);
+    const statement = await buildFranchiseStatement(admin, userId, olistToken, {
+      withLinks: body.summaryOnly !== true,
+    });
+    return jsonResponse(
+      body.summaryOnly === true
+        ? { summary: statement.summary, olistChecked: statement.olistChecked }
+        : statement,
+    );
   } catch (error) {
     console.error("admin-franchise-receivables:", error);
     return errorResponse("Não foi possível carregar as cobranças da franquia", 500);

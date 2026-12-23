@@ -1,3 +1,4 @@
+import { findOlistContactNamesByDocument, isOlistChargeGone, listOlistReceivablesByClientName } from "./olist.ts";
 import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   assertSingleOlistReceivable,
@@ -459,4 +460,78 @@ Deno.test("rejeicao fiscal da Olist vira alerta e nao interrompe o fluxo", async
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+async function withOlistResponses(
+  respond: (url: string, body: URLSearchParams) => unknown,
+  run: () => Promise<void>,
+) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) =>
+    Promise.resolve(
+      Response.json({ retorno: respond(String(url), new URLSearchParams(String(init?.body))) }),
+    )) as typeof fetch;
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+const olistError = (codigo_erro: number) => ({ status: "Erro", codigo_erro, erros: [{ erro: "erro" }] });
+
+Deno.test("cobrança só some quando conta e pedido não existem mais na Olist", async () => {
+  const gone = (account: unknown, order: unknown) => {
+    let result: boolean | undefined;
+    return withOlistResponses(
+      (url) => url.includes("pedido") ? order : account,
+      async () => { result = await isOlistChargeGone("1", "2", "t"); },
+    ).then(() => result);
+  };
+  const order = (situacao: string) => ({ status: "OK", pedido: { id: "2", situacao } });
+  assertEquals(await gone(olistError(32), order("Cancelado")), true);
+  assertEquals(await gone(olistError(32), olistError(32)), true);
+  assertEquals(await gone(olistError(32), order("Entregue")), false);
+  assertEquals(await gone({ status: "OK", conta: { id: "1" } }, order("Cancelado")), false);
+  // Falha qualquer da Olist nunca pode cancelar dívida.
+  await assertRejects(() => gone(olistError(35), order("Cancelado")));
+  await assertRejects(() => gone(olistError(32), olistError(35)));
+});
+
+Deno.test("contas por nome descartam cliente de nome parecido", async () => {
+  await withOlistResponses(
+    () => ({
+      status: "OK",
+      numero_paginas: 1,
+      contas: [
+        { conta: { id: "1", nome_cliente: "JOSÉ  SILVA LTDA" } },
+        { conta: { id: "2", nome_cliente: "Jose Silva Ltda Filial" } },
+      ],
+    }),
+    async () => {
+      const found = await listOlistReceivablesByClientName("Jose Silva Ltda", "t");
+      assertEquals(found.map((item) => item.id), ["1"]);
+    },
+  );
+});
+
+Deno.test("contato é achado pelo documento mesmo com nome diferente", async () => {
+  await withOlistResponses(
+    (_url, body) =>
+      body.get("pesquisa") === "JOSE SILVA"
+        ? {
+          status: "OK",
+          contatos: [
+            { contato: { id: "1", nome: "JOSE SILVA (FRANQUIA)", cpf_cnpj: "111.222.333-44" } },
+            { contato: { id: "2", nome: "JOSE SILVA OUTRO", cpf_cnpj: "999.999.999-99" } },
+          ],
+        }
+        : olistError(20),
+    async () => {
+      assertEquals(
+        await findOlistContactNamesByDocument("11122233344", ["JOSE SILVA PET LTDA"], "t"),
+        ["JOSE SILVA (FRANQUIA)"],
+      );
+    },
+  );
 });

@@ -9,7 +9,9 @@ import {
   getOlistOrderReconciliationDetails,
   getOlistReceivable,
   issueFranchiseInvoiceSafely,
+  isOlistChargeGone,
   isOlistRateLimitError,
+  OlistNotFoundError,
   olistCallsPerMinute,
   olistExternalReferenceMatches,
   setOlistCallPriority,
@@ -593,7 +595,7 @@ Deno.serve(async (req) => {
       };
     }
     const { data: rows, error } = await admin.from("payments")
-      .select("id,provider_payment_id,status,due_date")
+      .select("id,provider_payment_id,status,due_date,checkout_sessions(olist_order_id)")
       .eq("provider", "olist")
       .in("status", ["pending", "processing", "confirmed", "overdue"])
       .not("provider_payment_id", "is", null)
@@ -608,16 +610,21 @@ Deno.serve(async (req) => {
     let overdue = 0;
     let pending = 0;
     let failed = 0;
+    let cancelled = 0;
     for (const row of rows || []) {
       if (outOfTime()) break;
       try {
         const account = await getOlistReceivable(String(row.provider_payment_id), token);
         const status = account.status.toLowerCase();
+        // A Olist permite prorrogar o boleto: o site acompanha o vencimento.
+        const newDue = String(account.dueDate || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        const dueDate = newDue ? { due_date: `${newDue[3]}-${newDue[2]}-${newDue[1]}` } : {};
         let updateError: unknown = null;
         if (status === "pago") {
           const result = await admin.from("payments").update({
             status: "received",
             raw_status: status,
+            ...dueDate,
             ...(account.boletoUrl ? { provider_payment_url: account.boletoUrl } : {}),
             received_at: new Date().toISOString(),
             is_active: false,
@@ -628,6 +635,7 @@ Deno.serve(async (req) => {
           const result = await admin.from("payments").update({
             status: "cancelled",
             raw_status: status,
+            ...dueDate,
             ...(account.boletoUrl ? { provider_payment_url: account.boletoUrl } : {}),
             is_active: false,
           }).eq("id", row.id);
@@ -636,6 +644,7 @@ Deno.serve(async (req) => {
           const result = await admin.from("payments").update({
             status: "processing",
             raw_status: status,
+            ...dueDate,
             ...(account.boletoUrl ? { provider_payment_url: account.boletoUrl } : {}),
           }).eq("id", row.id);
           updateError = result.error;
@@ -647,6 +656,7 @@ Deno.serve(async (req) => {
           const result = await admin.from("payments").update({
             status: nextStatus,
             raw_status: status,
+            ...dueDate,
             ...(account.boletoUrl ? { provider_payment_url: account.boletoUrl } : {}),
           }).eq("id", row.id);
           updateError = result.error;
@@ -655,6 +665,27 @@ Deno.serve(async (req) => {
         }
         if (updateError) throw updateError;
       } catch (entryError) {
+        // Conta excluída com pedido cancelado/excluído na Olist: não é mais dívida.
+        const session = [row.checkout_sessions].flat()[0] as { olist_order_id: string | null } | undefined;
+        if (entryError instanceof OlistNotFoundError && session?.olist_order_id) {
+          const gone = await isOlistChargeGone(
+            String(row.provider_payment_id),
+            String(session.olist_order_id),
+            token,
+          ).catch(() => false);
+          if (gone) {
+            const { error: cancelError } = await admin.from("payments").update({
+              status: "cancelled",
+              raw_status: "excluida_na_olist",
+              is_active: false,
+            }).eq("id", row.id);
+            if (!cancelError) {
+              cancelled++;
+              console.warn(`Conta Olist ${row.provider_payment_id} não existe mais; cobrança cancelada no site.`);
+              continue;
+            }
+          }
+        }
         failed++;
         console.error(`Falha ao conciliar conta Olist ${row.provider_payment_id}:`, entryError);
         // Toca updated_at para a conta que falhou ir ao fim do rodízio em vez de
@@ -735,6 +766,7 @@ Deno.serve(async (req) => {
       overdue,
       pending,
       failed,
+      cancelled,
       invoices: invoiceSummary,
       asaasBridge,
       customerInvoices,
