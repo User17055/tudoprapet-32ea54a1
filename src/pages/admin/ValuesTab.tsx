@@ -745,10 +745,10 @@ export default function ValuesTab() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Variantes</p><p className="mt-1 text-2xl font-bold">{rows.length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Custos importados</p><p className="mt-1 text-2xl font-bold">{productCosts.length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Preços de assinante</p><p className="mt-1 text-2xl font-bold">{subscriberPrices.length}</p></CardContent></Card>
-        <Card className={franchiseBelowCost.length > 0 ? "border-red-500/50" : undefined}><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Franquias abaixo do custo</p><p className={`mt-1 text-2xl font-bold ${franchiseBelowCost.length > 0 ? "text-red-700" : "text-emerald-700"}`}>{franchiseBelowCost.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Variantes</p><p className="mt-1 text-2xl font-bold">{loading ? "–" : rows.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Custos importados</p><p className="mt-1 text-2xl font-bold">{loading ? "–" : productCosts.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Preços de assinante</p><p className="mt-1 text-2xl font-bold">{loading ? "–" : subscriberPrices.length}</p></CardContent></Card>
+        <Card className={franchiseBelowCost.length > 0 ? "border-red-500/50" : undefined}><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Franquias abaixo do custo</p><p className={`mt-1 text-2xl font-bold ${franchiseBelowCost.length > 0 ? "text-red-700" : "text-emerald-700"}`}>{loading ? "–" : franchiseBelowCost.length}</p></CardContent></Card>
       </div>
 
       {franchiseBelowCost.length > 0 && (

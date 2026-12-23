@@ -159,7 +159,7 @@ export default function AdministratorsTab() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="text-lg">Administradores ativos</CardTitle>
-              <CardDescription>{admins.length} conta(s) com acesso ao painel.</CardDescription>
+              <CardDescription>{loading ? "Carregando contas…" : `${admins.length} conta(s) com acesso ao painel.`}</CardDescription>
             </div>
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />

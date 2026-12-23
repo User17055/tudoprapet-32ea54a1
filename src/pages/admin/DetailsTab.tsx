@@ -326,7 +326,7 @@ function ValuesPanel() {
       </Card>
 
       <Card>
-        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Títulos cadastrados ({keys.length})</CardTitle></CardHeader>
+        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Títulos cadastrados{!loading && ` (${keys.length})`}</CardTitle></CardHeader>
         <CardContent className="p-4 pt-0">
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
@@ -455,7 +455,7 @@ function CategoriesPanel() {
       </Card>
 
       <Card>
-        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Árvore de categorias ({categories.length})</CardTitle></CardHeader>
+        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Árvore de categorias{!loading && ` (${categories.length})`}</CardTitle></CardHeader>
         <CardContent className="p-4 pt-0">
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
@@ -521,7 +521,7 @@ function BrandsPanel() {
       </Card>
 
       <Card>
-        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Marcas ({brands.length})</CardTitle></CardHeader>
+        <CardHeader className="p-4 pb-3"><CardTitle className="text-base">Marcas{!loading && ` (${brands.length})`}</CardTitle></CardHeader>
         <CardContent className="p-4 pt-0">
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>

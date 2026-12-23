@@ -395,7 +395,7 @@ export default function VariationsTab() {
 
       <Card>
         <CardHeader className="p-4 pb-3">
-          <CardTitle className="text-base">Grupos cadastrados ({groups.length})</CardTitle>
+          <CardTitle className="text-base">Grupos cadastrados{!loading && ` (${groups.length})`}</CardTitle>
           <CardDescription>
             Os grupos mais recentes aparecem primeiro. Pesquise pelo nome do grupo, produto ou tamanho.
           </CardDescription>

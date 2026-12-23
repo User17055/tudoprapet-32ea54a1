@@ -203,10 +203,10 @@ export default function ConferenceTab() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard icon={Package} label="Produtos" value={products.length} />
-        <SummaryCard icon={Tag} label="Variações" value={rows.length} />
-        <SummaryCard icon={EyeOff} label="Produtos ocultos" value={hiddenProducts} tone="slate" />
-        <SummaryCard icon={Users} label="Sem preço de assinante" value={missingSubscriberPrices} tone="amber" />
+        <SummaryCard icon={Package} label="Produtos" value={loading ? "–" : products.length} />
+        <SummaryCard icon={Tag} label="Variações" value={loading ? "–" : rows.length} />
+        <SummaryCard icon={EyeOff} label="Produtos ocultos" value={loading ? "–" : hiddenProducts} tone="slate" />
+        <SummaryCard icon={Users} label="Sem preço de assinante" value={loading ? "–" : missingSubscriberPrices} tone="amber" />
       </div>
 
       <Card>
@@ -354,7 +354,7 @@ function SummaryCard({
 }: {
   icon: LucideIcon;
   label: string;
-  value: number;
+  value: number | string;
   tone?: "blue" | "slate" | "amber";
 }) {
   const tones = {

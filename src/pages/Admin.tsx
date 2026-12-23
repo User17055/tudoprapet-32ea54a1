@@ -1410,7 +1410,7 @@ function MembersTab() {
 
       <Card>
         <CardHeader className="p-4 pb-3">
-          <CardTitle className="text-base">Membros ({members.length})</CardTitle>
+          <CardTitle className="text-base">Membros{!loading && ` (${members.length})`}</CardTitle>
         </CardHeader>
         <CardContent className="p-4 pt-0">
           {loading ? (
@@ -1662,7 +1662,7 @@ function UsersTab() {
             { label: "Franqueados", value: totalFranchisees },
           ].map((item) => (
             <div key={item.label} className="rounded-lg border bg-muted/60 px-3 py-2 sm:min-w-28">
-              <p className="text-lg font-extrabold tabular-nums text-primary">{item.value}</p>
+              <p className="text-lg font-extrabold tabular-nums text-primary">{loading ? "–" : item.value}</p>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</p>
             </div>
           ))}
@@ -2033,7 +2033,7 @@ function ReferralCodesTab() {
       <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Códigos cadastrados ({codes.length})</CardTitle>
+            <CardTitle className="text-base">Códigos cadastrados{!loading && ` (${codes.length})`}</CardTitle>
             <CardDescription>Clique no código para ver meses e pessoas que utilizaram.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -2389,7 +2389,7 @@ function ContentTab() {
 
       <Card>
         <CardHeader className="p-4 pb-3">
-          <CardTitle className="text-base">Produtos com conteúdo personalizado ({contents.length})</CardTitle>
+          <CardTitle className="text-base">Produtos com conteúdo personalizado{!loading && ` (${contents.length})`}</CardTitle>
         </CardHeader>
         <CardContent className="p-4 pt-0">
           {loading ? (
