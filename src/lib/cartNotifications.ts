@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import type { AddItemResult } from "@/stores/cartStore";
 
 export function notifyCartItemAdded() {
   toast.success("Adicionado à sacola", {
@@ -12,6 +13,25 @@ export function notifyCartItemAdded() {
       icon: "!mr-0 !h-6 !w-6 !bg-emerald-50 !text-emerald-600",
     },
   });
+}
+
+export function notifyStockLimit(limit: number) {
+  toast.warning(
+    limit === 1 ? "Só temos 1 unidade em estoque" : `Só temos ${limit} unidades em estoque`,
+    {
+      id: "cart-stock-limit",
+      description: "Ajustamos a quantidade na sua sacola.",
+      duration: 4000,
+      position: "bottom-right",
+      closeButton: false,
+    },
+  );
+}
+
+export function notifyCartAddResult({ success, limitedTo }: AddItemResult) {
+  if (!success) notifyCartItemAddFailed();
+  else if (limitedTo !== undefined) notifyStockLimit(limitedTo);
+  else notifyCartItemAdded();
 }
 
 export function notifyCartItemAddFailed() {

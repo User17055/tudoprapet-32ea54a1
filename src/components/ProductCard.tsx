@@ -10,7 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { PriceLoading } from "@/components/PriceLoading";
 import { ProductImage } from "@/components/ProductImage";
-import { notifyCartItemAdded, notifyCartItemAddFailed } from "@/lib/cartNotifications";
+import { notifyCartAddResult } from "@/lib/cartNotifications";
 import { isProductAvailable } from "@/lib/productAvailability";
 import { useClientSaleVisibility } from "@/hooks/useClientSaleVisibility";
 import { isClientProductVisible } from "@/lib/clientSaleVisibility";
@@ -155,7 +155,7 @@ export const ProductCard = ({
     e.stopPropagation();
     if (!variant || !isClientProductVisible(selectedProduct, blockedVariantIds, isFranchisee)) return;
 
-    const added = await addItem({
+    const result = await addItem({
       product: selectedProduct,
       variantId: variant.id,
       variantTitle: variant.title,
@@ -163,8 +163,7 @@ export const ProductCard = ({
       quantity: 1,
       selectedOptions: variant.selectedOptions || [],
     });
-    if (added) notifyCartItemAdded();
-    else notifyCartItemAddFailed();
+    notifyCartAddResult(result);
   };
 
   if (!isClientProductVisible(selectedProduct, blockedVariantIds, isFranchisee)) return null;
