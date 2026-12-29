@@ -8,6 +8,7 @@ import { ShoppingCart, Minus, Plus, Trash2, ExternalLink, Loader2, Crown, Shield
 import { useCartStore } from "@/stores/cartStore";
 import { CouponInput } from "@/components/CouponInput";
 import { getDisplayOptions } from "@/lib/shopify";
+import { getVariantImageUrl } from "@/lib/variantImages";
 import { goToCheckout } from "@/lib/checkout";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { PriceLoading } from "@/components/PriceLoading";
@@ -26,7 +27,7 @@ import { FranchiseOpenOrderCartActions } from "@/components/FranchiseOpenOrderCa
 export const CartDrawer = () => {
   const navigate = useNavigate();
   const [checkingOut, setCheckingOut] = useState(false);
-  const { items, isLoading, isSyncing, updateQuantity, removeItem, getCheckoutUrl, syncCart, clearCart, isCartOpen, setCartOpen } = useCartStore();
+  const { items, stockLimits, isLoading, isSyncing, updateQuantity, removeItem, getCheckoutUrl, syncCart, clearCart, isCartOpen, setCartOpen } = useCartStore();
   const { isSubscribed, loading: subscriptionLoading } = useSubscription();
   const { getSubscriberPrice } = useSubscriberPrices();
   const { getCustomerPrice } = useCustomerPrices();
@@ -279,9 +280,9 @@ export const CartDrawer = () => {
                         className={`grid grid-cols-[72px_minmax(0,1fr)_32px] gap-2.5 rounded-xl border p-2.5 transition sm:flex sm:gap-3 sm:rounded-2xl sm:p-3 ${unavailableReason ? "border-amber-300 bg-amber-50/70" : "border-border bg-background hover:border-primary/30 hover:shadow-sm sm:bg-card"}`}
                       >
                         <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 bg-muted rounded-lg sm:rounded-xl overflow-hidden flex-shrink-0">
-                          {item.product.node.images?.edges?.[0]?.node && (
+                          {getVariantImageUrl(item.product, item.variantId) && (
                             <img
-                              src={item.product.node.images.edges[0].node.url}
+                              src={getVariantImageUrl(item.product, item.variantId)}
                               alt={item.product.node.title}
                               className="w-full h-full object-cover"
                             />
@@ -335,7 +336,7 @@ export const CartDrawer = () => {
                                 size="icon"
                                 className="h-7 w-7 rounded-full btn-bounce hover:bg-primary hover:text-primary-foreground"
                                 onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                                disabled={isLoading || Boolean(unavailableReason)}
+                                disabled={isLoading || Boolean(unavailableReason) || item.quantity >= (stockLimits[item.variantId] ?? Infinity)}
                               >
                                 <Plus className="h-3 w-3" />
                               </Button>

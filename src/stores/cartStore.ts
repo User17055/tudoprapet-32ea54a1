@@ -11,8 +11,30 @@ import {
   syncShopifyCart,
   applyDiscountToCart,
 } from '@/lib/shopify';
+import { notifyStockLimit } from '@/lib/cartNotifications';
 
 export type { CartItem, ShopifyProduct };
+
+export interface AddItemResult {
+  success: boolean;
+  /** Preenchido quando o estoque da variação não cobriu a quantidade pedida. */
+  limitedTo?: number;
+}
+
+/** Guarda o limite quando a Shopify cortou a quantidade; senão, esquece o limite antigo. */
+function nextStockLimits(
+  limits: Record<string, number>,
+  variantId: string,
+  requested: number,
+  applied: number,
+) {
+  if (applied < requested) return { ...limits, [variantId]: applied };
+  // Diminuir a quantidade não muda o estoque: o limite conhecido continua valendo.
+  if (!(variantId in limits) || applied <= limits[variantId]) return limits;
+  const next = { ...limits };
+  delete next[variantId];
+  return next;
+}
 
 interface CartStore {
   items: CartItem[];
@@ -23,7 +45,9 @@ interface CartStore {
   isSyncing: boolean;
   isCartOpen: boolean;
   hasAutoOpenedCart: boolean;
-  addItem: (item: Omit<CartItem, 'lineId'>) => Promise<boolean>;
+  /** Máximo por variação, descoberto quando a Shopify corta a quantidade. Não é salvo. */
+  stockLimits: Record<string, number>;
+  addItem: (item: Omit<CartItem, 'lineId'>) => Promise<AddItemResult>;
   updateQuantity: (variantId: string, quantity: number) => Promise<void>;
   removeItem: (variantId: string) => Promise<void>;
   clearCart: () => void;
@@ -48,6 +72,7 @@ export const useCartStore = create<CartStore>()(
       isSyncing: false,
       isCartOpen: false,
       hasAutoOpenedCart: false,
+      stockLimits: {},
       setCartOpen: (open: boolean) => set({ isCartOpen: open }),
       openCartOnFirstAdd: () => {
         if (get().hasAutoOpenedCart) return;
@@ -73,7 +98,7 @@ export const useCartStore = create<CartStore>()(
       addItem: async (item) => {
         const { items, cartId, clearCart } = get();
         const existingItem = items.find(i => i.variantId === item.variantId);
-        if (existingItem && !existingItem.lineId) return false;
+        if (existingItem && !existingItem.lineId) return { success: false };
 
         const optimisticItems: CartItem[] = existingItem
           ? items.map(i => i.variantId === item.variantId
@@ -81,50 +106,52 @@ export const useCartStore = create<CartStore>()(
             : i)
           : [...items, { ...item, lineId: null }];
 
+        const requested = (existingItem?.quantity ?? 0) + item.quantity;
+        const confirm = (lineId: string | null, confirmed?: number): AddItemResult => {
+          const applied = Math.min(confirmed ?? requested, requested);
+          set({
+            items: get().items.map(i => i.variantId === item.variantId
+              ? { ...i, lineId, quantity: applied }
+              : i),
+            stockLimits: nextStockLimits(get().stockLimits, item.variantId, requested, applied),
+          });
+          return applied < requested ? { success: true, limitedTo: applied } : { success: true };
+        };
+
         set({ items: optimisticItems, isLoading: true });
         try {
           if (!cartId) {
             const result = await createShopifyCart({ ...item, lineId: null });
             if (result) {
-              set({
-                cartId: result.cartId,
-                checkoutUrl: result.checkoutUrl,
-                items: get().items.map(i => i.variantId === item.variantId
-                  ? { ...i, lineId: result.lineId }
-                  : i),
-              });
-              return true;
+              set({ cartId: result.cartId, checkoutUrl: result.checkoutUrl });
+              return confirm(result.lineId, result.quantity);
             }
             set({ items });
-            return false;
+            return { success: false };
           } else if (existingItem) {
-            const newQuantity = existingItem.quantity + item.quantity;
-            const result = await updateShopifyCartLine(cartId, existingItem.lineId, newQuantity);
+            const result = await updateShopifyCartLine(cartId, existingItem.lineId, requested);
             if (result.cartNotFound) {
               clearCart();
-              return false;
+              return { success: false };
             }
             if (!result.success) {
               set({ items });
-              return false;
+              return { success: false };
             }
-            return true;
+            return confirm(existingItem.lineId, result.quantity);
           } else {
             const result = await addLineToShopifyCart(cartId, { ...item, lineId: null });
             if (result.success) {
-              set({ items: get().items.map(i => i.variantId === item.variantId
-                ? { ...i, lineId: result.lineId ?? null }
-                : i) });
-              return true;
+              return confirm(result.lineId ?? null, result.quantity);
             }
             if (result.cartNotFound) clearCart();
             else set({ items });
-            return false;
+            return { success: false };
           }
         } catch (error) {
           console.error('Failed to add item:', error);
           set({ items });
-          return false;
+          return { success: false };
         } finally {
           set({ isLoading: false });
         }
@@ -144,6 +171,14 @@ export const useCartStore = create<CartStore>()(
           const result = await updateShopifyCartLine(cartId, item.lineId, quantity);
           if (result.cartNotFound) clearCart();
           else if (!result.success) set({ items });
+          else {
+            const applied = Math.min(result.quantity ?? quantity, quantity);
+            set({
+              items: get().items.map(i => i.variantId === variantId ? { ...i, quantity: applied } : i),
+              stockLimits: nextStockLimits(get().stockLimits, variantId, quantity, applied),
+            });
+            if (applied < quantity) notifyStockLimit(applied);
+          }
         } catch (error) {
           console.error('Failed to update quantity:', error);
           set({ items });

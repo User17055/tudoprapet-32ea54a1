@@ -44,7 +44,8 @@ import { handleFranchisePriceBlocked } from "@/lib/franchisePriceBlocked";
 import { goToCheckout } from "@/lib/checkout";
 import { ProductImage } from "@/components/ProductImage";
 import { customCheckoutEnabled, startCustomCheckout } from "@/lib/customCheckout";
-import { notifyCartItemAdded, notifyCartItemAddFailed } from "@/lib/cartNotifications";
+import { notifyCartAddResult, notifyCartItemAddFailed } from "@/lib/cartNotifications";
+import { findVariantImageIndex, getGalleryImages } from "@/lib/variantImages";
 import { fetchAllRowsResult } from "@/lib/fetchAllRows";
 
 const ProductDetail = () => {
@@ -56,7 +57,7 @@ const ProductDetail = () => {
   const [loading, setLoading] = useState(() => !getCachedShopifyProductByHandle(handle));
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [chosenQuantity, setQuantity] = useState(1);
   const [recommended, setRecommended] = useState<ShopifyProduct[]>([]);
   const [customContent, setCustomContent] = useState<{ description: string | null; specifications: string | null } | null>(null);
   const [productDetails, setProductDetails] = useState<{
@@ -66,6 +67,7 @@ const ProductDetail = () => {
   }>({ categories: [], brand: null, attributes: [] });
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
+  const stockLimits = useCartStore((s) => s.stockLimits);
   const { isSubscribed, loading: subscriptionLoading } = useSubscription();
   const { getSubscriberPrice, loading: subscriberPricesLoading } = useSubscriberPrices();
   const { getCustomerPrice, loading: customerPricesLoading } = useCustomerPrices();
@@ -80,6 +82,7 @@ const ProductDetail = () => {
   const [variationProducts, setVariationProducts] = useState<Record<string, ShopifyProduct | null>>({});
   const [buyingNow, setBuyingNow] = useState(false);
   const thumbsRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
   const [thumbsOverflow, setThumbsOverflow] = useState(false);
   useEffect(() => {
     if (!product || isFranchisee || !blockedVariantIds) return;
@@ -308,12 +311,23 @@ const ProductDetail = () => {
   const variant = selectedVariant && (isFranchisee || (blockedVariantIds && !blockedVariantIds.has(selectedVariant.id)))
     ? selectedVariant
     : node.variants.edges.find(({ node: item }) => isFranchisee || (blockedVariantIds && !blockedVariantIds.has(item.id)))?.node;
-  const images = node.images.edges;
+  const images = getGalleryImages(node);
+  // Limite conhecido só depois que a Shopify corta a quantidade desta variação.
+  const stockLimit = variant ? stockLimits[variant.id] : undefined;
+  const quantity = Math.max(1, Math.min(chosenQuantity, stockLimit ?? chosenQuantity));
+  const selectVariant = (index: number) => {
+    setSelectedVariantIdx(index);
+    const imageIndex = findVariantImageIndex(node, node.variants.edges[index].node.id);
+    if (imageIndex < 0) return;
+    setSelectedImageIdx(imageIndex);
+    const carousel = carouselRef.current;
+    carousel?.scrollTo({ left: imageIndex * carousel.clientWidth, behavior: "instant" });
+  };
   const visibleRecommended = recommended.filter(
     (item) => isProductAvailable(item) && isVisibleTo(item.node.id, isFranchisee)
       && isClientProductVisible(item, blockedVariantIds, isFranchisee),
   );
-  const mainImage = images[selectedImageIdx]?.node || images[0]?.node;
+  const mainImage = images[selectedImageIdx] || images[0];
   const shopifyPrice = parseFloat(variant?.price?.amount || "0");
   const price = variant ? getCustomerPrice(variant.id) ?? shopifyPrice : shopifyPrice;
   const compareAtPrice = variant?.compareAtPrice ? parseFloat(variant.compareAtPrice.amount) : null;
@@ -332,7 +346,7 @@ const ProductDetail = () => {
 
   const handleAdd = async () => {
     if (!variant || (!isFranchisee && (!blockedVariantIds || blockedVariantIds.has(variant.id)))) return;
-    const added = await addItem({
+    const result = await addItem({
       product,
       variantId: variant.id,
       variantTitle: variant.title,
@@ -340,8 +354,7 @@ const ProductDetail = () => {
       quantity,
       selectedOptions: variant.selectedOptions || [],
     });
-    if (added) notifyCartItemAdded();
-    else notifyCartItemAddFailed();
+    notifyCartAddResult(result);
   };
 
   const handleBuyNow = async () => {
@@ -349,7 +362,7 @@ const ProductDetail = () => {
     setBuyingNow(true);
 
     if (customCheckoutEnabled) {
-      const added = await addItem({
+      const result = await addItem({
         product,
         variantId: variant.id,
         variantTitle: variant.title,
@@ -359,11 +372,12 @@ const ProductDetail = () => {
       });
       const currentItems = useCartStore.getState().items;
       const addedItem = currentItems.find((item) => item.variantId === variant.id);
-      if (!added || !addedItem) {
+      if (!result.success || !addedItem) {
         notifyCartItemAddFailed();
         setBuyingNow(false);
         return;
       }
+      if (result.limitedTo !== undefined) notifyCartAddResult(result);
       startCustomCheckout(
         navigate,
         currentItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
@@ -582,6 +596,7 @@ const ProductDetail = () => {
                   Imagens ilustrativas
                 </span>
                 <div
+                  ref={carouselRef}
                   className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth"
                   onScroll={(e) => {
                     const el = e.currentTarget;
@@ -595,8 +610,8 @@ const ProductDetail = () => {
                       className="flex-shrink-0 w-full h-full snap-center"
                     >
                       <ProductImage
-                        src={img.node.url}
-                        alt={img.node.altText || `${node.title} ${i + 1}`}
+                        src={img.url}
+                        alt={img.altText || `${node.title} ${i + 1}`}
                         targetFill={0.82}
                         className="h-full w-full object-contain transition-transform duration-300"
                       />
@@ -647,8 +662,8 @@ const ProductDetail = () => {
                       }`}
                     >
                       <ProductImage
-                        src={img.node.url}
-                        alt={img.node.altText || `${node.title} ${i + 1}`}
+                        src={img.url}
+                        alt={img.altText || `${node.title} ${i + 1}`}
                         targetFill={0.78}
                         className="h-full w-full object-contain transition-transform duration-300"
                       />
@@ -788,7 +803,7 @@ const ProductDetail = () => {
                       key={v.node.id}
                       type="button"
                       disabled={!v.node.availableForSale}
-                      onClick={() => setSelectedVariantIdx(i)}
+                      onClick={() => selectVariant(i)}
                       className={`px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
                         !v.node.availableForSale
                           ? "cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500"
@@ -810,7 +825,7 @@ const ProductDetail = () => {
               <p className="font-medium text-sm text-foreground">Quantidade:</p>
               <div className="inline-flex items-center border-2 border-border rounded-xl overflow-hidden">
                 <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   className="px-4 py-3 hover:bg-muted transition-colors"
                   aria-label="Diminuir"
                 >
@@ -818,8 +833,9 @@ const ProductDetail = () => {
                 </button>
                 <span className="w-12 text-center font-display font-bold text-lg">{quantity}</span>
                 <button
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="px-4 py-3 hover:bg-muted transition-colors"
+                  onClick={() => setQuantity(quantity + 1)}
+                  disabled={stockLimit !== undefined && quantity >= stockLimit}
+                  className="px-4 py-3 hover:bg-muted transition-colors disabled:cursor-not-allowed disabled:opacity-35"
                   aria-label="Aumentar"
                 >
                   <Plus className="h-4 w-4" />

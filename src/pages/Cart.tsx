@@ -23,6 +23,7 @@ import { useCustomerPrices } from "@/hooks/useCustomerPrices";
 import { supabase } from "@/integrations/supabase/client";
 import { handleFranchisePriceBlocked } from "@/lib/franchisePriceBlocked";
 import { getDisplayOptions } from "@/lib/shopify";
+import { getVariantImageUrl } from "@/lib/variantImages";
 import { goToCheckout } from "@/lib/checkout";
 import { useCartStore } from "@/stores/cartStore";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ const Cart = () => {
     isLoading,
     isSyncing,
     updateQuantity,
+    stockLimits,
     removeItem,
     getCheckoutUrl,
     syncCart,
@@ -277,7 +279,7 @@ const Cart = () => {
                   : regularPrice;
                 const regularLineTotal = regularPrice * item.quantity;
                 const lineTotal = itemPrice * item.quantity;
-                const image = item.product.node.images?.edges?.[0]?.node;
+                const imageUrl = getVariantImageUrl(item.product, item.variantId);
 
                 return (
                   <article
@@ -286,9 +288,9 @@ const Cart = () => {
                     className={`grid grid-cols-[76px_minmax(0,1fr)_32px] gap-3 rounded-xl border p-2.5 shadow-sm ${unavailableReason ? "border-amber-300 bg-amber-50/60" : "border-border bg-background"}`}
                   >
                     <div className="h-[76px] w-[76px] overflow-hidden rounded-lg bg-muted">
-                      {image && (
+                      {imageUrl && (
                         <img
-                          src={image.url}
+                          src={imageUrl}
                           alt={item.product.node.title}
                           className="h-full w-full object-cover"
                         />
@@ -348,7 +350,7 @@ const Cart = () => {
                             onClick={() =>
                               updateQuantity(item.variantId, item.quantity + 1)
                             }
-                            disabled={isLoading || Boolean(unavailableReason)}
+                            disabled={isLoading || Boolean(unavailableReason) || item.quantity >= (stockLimits[item.variantId] ?? Infinity)}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>

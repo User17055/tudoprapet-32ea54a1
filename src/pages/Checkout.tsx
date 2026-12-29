@@ -67,7 +67,8 @@ import {
   readCheckoutLaunch,
 } from "@/lib/customCheckout";
 import { fetchAllShopifyProducts, type ShopifyProduct } from "@/lib/shopify";
-import { notifyCartItemAdded, notifyCartItemAddFailed } from "@/lib/cartNotifications";
+import { notifyCartAddResult } from "@/lib/cartNotifications";
+import { getVariantImageUrl } from "@/lib/variantImages";
 import {
   formatCardExpiry,
   formatCardNumber,
@@ -75,7 +76,7 @@ import {
   validateCard,
   type CardErrors,
 } from "@/lib/cardValidation";
-import { useCartStore, type CartItem } from "@/stores/cartStore";
+import { useCartStore, type AddItemResult, type CartItem } from "@/stores/cartStore";
 import { toast } from "sonner";
 import { customerPaymentError } from "@/lib/paymentError";
 
@@ -1396,7 +1397,7 @@ export default function Checkout() {
       ({ node }) => node.availableForSale,
     )?.node;
     if (!variant) return;
-    let added = true;
+    let result: AddItemResult = { success: true };
     if (previewMode) {
       setSummary((current) => {
         if (!current) return current;
@@ -1420,7 +1421,7 @@ export default function Checkout() {
                 variantId: variant.id,
                 productTitle: product.node.title,
                 variantTitle: variant.title,
-                imageUrl: product.node.images.edges[0]?.node.url,
+                imageUrl: getVariantImageUrl(product, variant.id),
                 quantity: 1,
                 unitPrice: price,
                 lineTotal: price,
@@ -1441,7 +1442,7 @@ export default function Checkout() {
         };
       });
     } else {
-      added = await addItem({
+      result = await addItem({
         product,
         variantId: variant.id,
         variantTitle: variant.title,
@@ -1450,8 +1451,7 @@ export default function Checkout() {
         selectedOptions: variant.selectedOptions || [],
       });
     }
-    if (added) notifyCartItemAdded();
-    else notifyCartItemAddFailed();
+    notifyCartAddResult(result);
   };
 
   if (!customCheckoutEnabled && !previewMode)
@@ -3263,6 +3263,7 @@ function CheckoutBag({
   const { getSubscriberPrice } = useSubscriberPrices();
   const { isFranchisee, getFranchisePrice } = useFranchisePrices();
   const { getCustomerPrice } = useCustomerPrices();
+  const stockLimits = useCartStore((state) => state.stockLimits);
   // Com o resumo do servidor o valor já é definitivo.
   const pricesLoading = usePricesLoading() && !summary;
   const catalogPrices = new Map(
@@ -3274,7 +3275,7 @@ function CheckoutBag({
       variantId: item.variantId,
       productTitle: item.product.node.title,
       variantTitle: item.variantTitle,
-      imageUrl: item.product.node.images?.edges?.[0]?.node?.url,
+      imageUrl: getVariantImageUrl(item.product, item.variantId),
       quantity: item.quantity,
       unitPrice: getCustomerPrice(item.variantId) ?? Number(item.price.amount),
       lineTotal: (getCustomerPrice(item.variantId) ?? Number(item.price.amount)) * item.quantity,
@@ -3356,7 +3357,7 @@ function CheckoutBag({
                     </span>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || item.quantity >= (stockLimits[item.variantId] ?? Infinity)}
                       onClick={() =>
                         onQuantity(item.variantId, item.quantity + 1)
                       }
