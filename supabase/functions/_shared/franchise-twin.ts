@@ -126,6 +126,20 @@ export function twinBlocksCancel(original: TwinOrderView, twin: TwinOrderView, r
   return null;
 }
 
+/** Motivo da cópia ativa que não pode ser cancelada: situação atual, nota e conta. */
+export function activeTwinReason(twin: TwinOrderView, receivables: number, originalCancelled: boolean): string {
+  const parts = [
+    originalCancelled ? "o pedido original está cancelado e este é o pedido ativo" : null,
+    isOpenSituation(twin.situation)
+      ? "a cópia está em aberto"
+      : `a cópia não está em aberto (${twin.situation || "sem situação"})`,
+    twin.invoiceId ? "com nota" : "sem nota",
+    receivables > 0 ? "com conta a receber" : "sem conta a receber",
+    "conferir à mão",
+  ];
+  return `não cancelar: ${parts.filter(Boolean).join("; ")}`;
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : "erro inesperado";
 }
@@ -178,12 +192,12 @@ export async function checkImportedTwins(
     }
 
     if (!looksLikeTwin(twin, receivables)) {
-      // Pedido com o mesmo número já andando (nota, conta ou aprovado). Só é
-      // apontado no caso real: o original cancelado e este é o pedido ativo.
-      if (originalBlock && isCancelledSituation(original.situation)) {
-        finding.reason = "o pedido original está cancelado e este é o pedido ativo: nada foi cancelado, conferir à mão";
-        result.findings.push(finding);
-      }
+      // Pedido ativo com o mesmo número e sem a marca do site, já movimentado
+      // (fora de "Em aberto", com nota ou com conta). NUNCA é cancelado, mas
+      // continua apontado: ele segue reservando estoque e só sai da Revisão
+      // Olist quando estiver cancelado ou não existir mais (caso 1457/1458).
+      finding.reason = activeTwinReason(twin, receivables, isCancelledSituation(original.situation));
+      result.findings.push(finding);
       continue;
     }
 

@@ -282,7 +282,12 @@ Deno.test("cópia com nota, com conta ou já andando nunca é cancelada", async 
     const stub = stubOlist([originalTwinOrder(), twinSearch, importedTwinOrder(twin.fields), ...(twin.extra.length ? twin.extra : [noRecords])]);
     try {
       const result = await findImportedTwinOrders("727", "token-test", true);
-      assertEquals(result.findings, []);
+      // Continua apontada (ativa, reservando estoque), mas nunca cancelada.
+      assertEquals(result.findings.length, 1, JSON.stringify(result));
+      assertEquals(result.findings[0].wouldCancel, false);
+      assertEquals(result.findings[0].cancelled, false);
+      assertEquals(result.findings[0].reason.startsWith("não cancelar: "), true);
+      assertEquals(result.findings[0].reason.endsWith("conferir à mão"), true);
       assertEquals(called(stub.calls, "pedido.alterar.situacao.php").length, 0);
     } finally {
       stub.restore();

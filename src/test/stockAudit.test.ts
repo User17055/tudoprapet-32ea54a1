@@ -109,7 +109,38 @@ describe("cópia importada do pedido de franquia", () => {
     const olist = fakeOlistOrders({ orders: [order(), twin({ invoiceId: "902" })] });
     const result = await checkImportedTwins("727", true, olist.deps);
     expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+    expect(result.findings).toEqual([{
+      id: "728", number: "728", wouldCancel: false, cancelled: false, error: false,
+      reason: "não cancelar: a cópia está em aberto; com nota; sem conta a receber; conferir à mão",
+    }]);
+  });
+
+  it("cópia que saiu de em aberto (caso 1457/1458) continua apontada e nunca é cancelada", async () => {
+    const olist = fakeOlistOrders({ orders: [order(), twin({ situation: "Entregue" })] });
+    const result = await checkImportedTwins("727", true, olist.deps);
+    expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+    expect(result.findings).toEqual([{
+      id: "728", number: "728", wouldCancel: false, cancelled: false, error: false,
+      reason: "não cancelar: a cópia não está em aberto (Entregue); sem nota; sem conta a receber; conferir à mão",
+    }]);
+  });
+
+  it("cópia em aberto com conta a receber continua apontada", async () => {
+    const olist = fakeOlistOrders({ orders: [order(), twin()], receivables: { "728": 1 } });
+    const result = await checkImportedTwins("727", true, olist.deps);
+    expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+    expect(result.findings[0]).toMatchObject({ wouldCancel: false, cancelled: false });
+    expect(result.findings[0].reason).toContain("com conta a receber");
+  });
+
+  it.each([
+    ["cancelada", { situation: "Cancelado" }],
+    ["com a marca do site", { situation: "Entregue", createdBySite: true }],
+  ])("cópia %s não é apontada (some da revisão)", async (_name, over) => {
+    const olist = fakeOlistOrders({ orders: [order(), twin(over as Partial<TwinOrderView>)] });
+    const result = await checkImportedTwins("727", true, olist.deps);
     expect(result.findings).toEqual([]);
+    expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
   });
 
   it.each([

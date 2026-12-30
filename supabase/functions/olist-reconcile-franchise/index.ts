@@ -491,6 +491,7 @@ async function retryFranchiseReceivables(admin: SupabaseClient, token: string) {
 // Intervalo entre as conferências de cópia importada: a importação da Shopify
 // pode chegar minutos ou horas depois do pedido do site.
 const TWIN_CHECK_SPACING_MS = [15 * 60_000, 60 * 60_000, 6 * 60 * 60_000];
+const RESOLVED_RECHECK_MS = 3 * 24 * 60 * 60_000;
 
 /**
  * Pedido de franquia duplicado pela importação da Shopify: a cópia baixa o
@@ -522,6 +523,17 @@ async function checkFranchiseImportedTwins(admin: SupabaseClient, token: string)
     recheck = (data || []).filter((row) =>
       !row.olist_twin_checked_at || Date.parse(row.olist_twin_checked_at) < (enabledAt || now));
   }
+  // Cópia dada como resolvida nos últimos 3 dias: confere mais uma vez. Antes,
+  // a cópia que saía de "Em aberto" virava `resolved` mesmo ativa. Roda uma vez
+  // só: a reconferência grava um motivo, e só entra aqui quem não tem motivo.
+  const { data: resolvedRows, error: resolvedError } = await admin.from("checkout_sessions").select(columns)
+    .eq("customer_type", "franchise").eq("olist_twin_status", "resolved").not("olist_order_id", "is", null)
+    .is("olist_twin_reason", null)
+    .gte("olist_twin_checked_at", new Date(now - RESOLVED_RECHECK_MS).toISOString())
+    .order("olist_twin_checked_at", { ascending: true }).limit(10);
+  if (resolvedError) console.error("Falha ao listar cópias resolvidas para reconferir:", resolvedError.message);
+  const resolvedAgain = new Set((resolvedRows || []).map((row) => row.id));
+  recheck = [...recheck, ...(resolvedRows || [])];
   const urgent = new Set(recheck.map((row) => row.id));
 
   const { data: rows, error } = await admin.from("checkout_sessions")
@@ -571,6 +583,8 @@ async function checkFranchiseImportedTwins(admin: SupabaseClient, token: string)
         ? `não cancelar: ${result.originalProblem}`
         : result.findings.length
         ? result.findings.map((finding) => `${finding.number}: ${finding.reason}`).join(" | ")
+        : resolvedAgain.has(row.id)
+        ? "reconferido: nenhuma cópia ativa na Olist"
         : null;
       if (result.findings.length || result.originalProblem) {
         console.warn(`Sessão ${row.id}: cópia de pedido de franquia -`, reason);
@@ -597,6 +611,9 @@ async function checkFranchiseImportedTwins(admin: SupabaseClient, token: string)
     } catch (rowError) {
       summary.failed++;
       console.error(`Falha ao conferir duplicidade da sessão ${row.id}:`, rowError);
+      // Reconferência de resolvida que falhou: fica como está e tenta de novo
+      // na próxima rodada (dentro dos 3 dias), sem gravar motivo.
+      if (resolvedAgain.has(row.id)) continue;
       await admin.from("checkout_sessions").update({
         olist_twin_checks: checks + 1,
         olist_twin_checked_at: new Date().toISOString(),
