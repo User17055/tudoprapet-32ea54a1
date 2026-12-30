@@ -137,9 +137,23 @@ function schedulePricePush(serviceRole: string) {
       await response.text().catch(() => "");
       if (!response.ok) console.error("Fila de preço da Olist recusada:", response.status);
     }).catch(() => console.error("Falha isolada na fila de preço da Olist"));
-    // Leitura de estoque: só depois que a fila de preços terminou (ela tem
+    // Fila do preço de plano (lista 1871): depois da fila de venda e antes do
+    // estoque. Com tudo desligado responde na hora. Isolada e com tempo
+    // máximo: uma falha ou demora aqui não atrasa nem derruba as outras.
+    const planTask = task.then(() =>
+      fetch(`${Deno.env.get("SUPABASE_URL")!}/functions/v1/olist-plan-push`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${serviceRole}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "run", source: "olist-sales-sync" }),
+        signal: AbortSignal.timeout(120_000),
+      })
+    ).then(async (response) => {
+      await response.text().catch(() => "");
+      if (!response.ok) console.error("Fila do plano da Olist recusada:", response.status);
+    }).catch(() => console.error("Falha isolada na fila do plano da Olist"));
+    // Leitura de estoque: só depois que as filas de preço terminaram (elas têm
     // prioridade). Responde na hora e trabalha sozinha; também isolada.
-    const stockTask = task.then(() =>
+    const stockTask = planTask.then(() =>
       fetch(`${Deno.env.get("SUPABASE_URL")!}/functions/v1/stock-audit`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${serviceRole}`, "Content-Type": "application/json" },

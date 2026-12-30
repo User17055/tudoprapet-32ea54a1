@@ -50,3 +50,15 @@ verify_jwt = false
 # Conferência de estoque Olist x Shopify: service role, x-cron-worker-token ou admin (validados no código).
 [functions.stock-audit]
 verify_jwt = false
+
+# Retorno do login OAuth da Olist chega por GET sem JWT: protegido pelo `state` de uso único. As ações POST exigem admin no código.
+[functions.olist-oauth]
+verify_jwt = false
+
+# Fila do preço de plano -> lista 1871 da Olist: service role, x-cron-worker-token ou admin (validados no código).
+[functions.olist-plan-push]
+verify_jwt = false
+
+# Leitura periódica do custo na Olist: chamada pelo agendamento com x-cron-worker-token (validado no código).
+[functions.olist-cost-watch]
+verify_jwt = false

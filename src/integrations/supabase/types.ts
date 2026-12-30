@@ -1091,6 +1091,270 @@ export type Database = {
         }
         Relationships: []
       }
+      olist_cost_diffs: {
+        Row: {
+          checked_at: string
+          olist_cost: number | null
+          olist_product_id: string | null
+          plan_after: number | null
+          plan_before: number | null
+          reason: string | null
+          sale_price: number | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          site_cost: number | null
+          sku: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          olist_cost?: number | null
+          olist_product_id?: string | null
+          plan_after?: number | null
+          plan_before?: number | null
+          reason?: string | null
+          sale_price?: number | null
+          shopify_product_id?: string | null
+          shopify_variant_id: string
+          site_cost?: number | null
+          sku?: string | null
+          status: string
+        }
+        Update: {
+          checked_at?: string
+          olist_cost?: number | null
+          olist_product_id?: string | null
+          plan_after?: number | null
+          plan_before?: number | null
+          reason?: string | null
+          sale_price?: number | null
+          shopify_product_id?: string | null
+          shopify_variant_id?: string
+          site_cost?: number | null
+          sku?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      olist_oauth_states: {
+        Row: {
+          created_at: string
+          expires_at: string
+          state_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          state_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          state_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      olist_oauth_tokens: {
+        Row: {
+          access_expires_at: string | null
+          access_token: string | null
+          connected_at: string | null
+          connected_by: string | null
+          id: boolean
+          last_error: string | null
+          last_error_at: string | null
+          refresh_expires_at: string | null
+          refresh_lock_until: string | null
+          refresh_token: string | null
+          refreshed_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_expires_at?: string | null
+          access_token?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          id?: boolean
+          last_error?: string | null
+          last_error_at?: string | null
+          refresh_expires_at?: string | null
+          refresh_lock_until?: string | null
+          refresh_token?: string | null
+          refreshed_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_expires_at?: string | null
+          access_token?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          id?: boolean
+          last_error?: string | null
+          last_error_at?: string | null
+          refresh_expires_at?: string | null
+          refresh_lock_until?: string | null
+          refresh_token?: string | null
+          refreshed_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      olist_plan_list_backup: {
+        Row: {
+          adjustment: number
+          created_at: string
+          description: string
+          exception_count: number
+          exceptions: NonNullable<Json>
+          id: string
+          list_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment: number
+          created_at?: string
+          description: string
+          exception_count: number
+          exceptions: NonNullable<Json>
+          id?: string
+          list_id: string
+        }
+        Update: {
+          adjustment?: number
+          created_at?: string
+          description?: string
+          exception_count?: number
+          exceptions?: NonNullable<Json>
+          id?: string
+          list_id?: string
+        }
+        Relationships: []
+      }
+      olist_plan_push: {
+        Row: {
+          approved_by: string | null
+          attempts: number
+          claimed_from: string | null
+          created_at: string
+          done_at: string | null
+          expected_olist_price: number | null
+          expected_site_price: number | null
+          had_exception_before: boolean | null
+          id: string
+          next_attempt_at: string | null
+          olist_full_before: number | null
+          olist_price_after: number | null
+          olist_price_before: number | null
+          olist_product_id: string | null
+          origin: string
+          plan_price: number | null
+          reason: string | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          sku: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          attempts?: number
+          claimed_from?: string | null
+          created_at?: string
+          done_at?: string | null
+          expected_olist_price?: number | null
+          expected_site_price?: number | null
+          had_exception_before?: boolean | null
+          id?: string
+          next_attempt_at?: string | null
+          olist_full_before?: number | null
+          olist_price_after?: number | null
+          olist_price_before?: number | null
+          olist_product_id?: string | null
+          origin?: string
+          plan_price?: number | null
+          reason?: string | null
+          shopify_product_id?: string | null
+          shopify_variant_id: string
+          sku?: string | null
+          status: string
+        }
+        Update: {
+          approved_by?: string | null
+          attempts?: number
+          claimed_from?: string | null
+          created_at?: string
+          done_at?: string | null
+          expected_olist_price?: number | null
+          expected_site_price?: number | null
+          had_exception_before?: boolean | null
+          id?: string
+          next_attempt_at?: string | null
+          olist_full_before?: number | null
+          olist_price_after?: number | null
+          olist_price_before?: number | null
+          olist_product_id?: string | null
+          origin?: string
+          plan_price?: number | null
+          reason?: string | null
+          shopify_product_id?: string | null
+          shopify_variant_id?: string
+          sku?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      olist_plan_settings: {
+        Row: {
+          alert: string | null
+          alert_at: string | null
+          cost_apply_mode: string
+          cost_read_enabled: boolean
+          cost_read_minutes: number
+          id: boolean
+          list_write_mode: string
+          plan_auto_enabled: boolean
+          plan_max_auto_change_percent: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alert?: string | null
+          alert_at?: string | null
+          cost_apply_mode?: string
+          cost_read_enabled?: boolean
+          cost_read_minutes?: number
+          id?: boolean
+          list_write_mode?: string
+          plan_auto_enabled?: boolean
+          plan_max_auto_change_percent?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          alert?: string | null
+          alert_at?: string | null
+          cost_apply_mode?: string
+          cost_read_enabled?: boolean
+          cost_read_minutes?: number
+          id?: boolean
+          list_write_mode?: string
+          plan_auto_enabled?: boolean
+          plan_max_auto_change_percent?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       olist_price_audit: {
         Row: {
           checked_at: string
@@ -2637,6 +2901,42 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: boolean
       }
+      claim_olist_oauth_refresh: {
+        Args: { p_seconds: number }
+        Returns: boolean
+      }
+      claim_olist_plan_push: {
+        Args: { p_include_pending: boolean; p_limit: number }
+        Returns: {
+          approved_by: string | null
+          attempts: number
+          claimed_from: string | null
+          created_at: string
+          done_at: string | null
+          expected_olist_price: number | null
+          expected_site_price: number | null
+          had_exception_before: boolean | null
+          id: string
+          next_attempt_at: string | null
+          olist_full_before: number | null
+          olist_price_after: number | null
+          olist_price_before: number | null
+          olist_product_id: string | null
+          origin: string
+          plan_price: number | null
+          reason: string | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          sku: string | null
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "olist_plan_push"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_olist_price_push: {
         Args: { p_include_pending: boolean; p_limit: number }
         Returns: {
@@ -2723,6 +3023,7 @@ export type Database = {
         }
         Returns: number
       }
+      consume_olist_oauth_state: { Args: { p_hash: string }; Returns: string }
       create_payment_attempt: {
         Args: {
           p_amount: number
@@ -2761,6 +3062,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      enqueue_olist_plan_push: {
+        Args: {
+          p_approved_by?: string
+          p_expected_olist?: number
+          p_expected_site?: number
+          p_origin: string
+          p_plan_price: number
+          p_product: string
+          p_sku: string
+          p_status: string
+          p_variant: string
+        }
+        Returns: string
+      }
       enqueue_olist_price_push: {
         Args: {
           p_approved_by?: string
@@ -2781,6 +3096,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      invoke_olist_cost_watch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       invoke_olist_price_push: {
         Args: Record<PropertyKey, never>

@@ -197,6 +197,13 @@
       "when": 1798643584825,
       "tag": "0027_stock_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798646583506,
+      "tag": "0028_olist_plan_push",
+      "breakpoints": true
     }
   ]
 }

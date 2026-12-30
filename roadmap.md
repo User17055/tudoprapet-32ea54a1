@@ -39,3 +39,8 @@
 - [x] Preço de venda site → Olist: testes e tsc fechados; envio ligado em produção pelo usuário.
 - [x] Estoque Olist = Shopify: migration, getOlistStock, stock-audit, regras da cópia de franquia, correção na Shopify, Admin > Estoque, testes, AGENTS.md e docs. Site não publicado.
 - [ ] Estoque — pendências de backend para a tela (não criadas a pedido): total de produtos da leitura completa ("X de N"); motivo da última rodada (olist_sync_state não é legível pelo admin).
+
+## Preço de plano automático (30/12/2026) — tudo desligado, site não publicado
+- [ ] Parte 1 (servidor): migração (olist_plan_settings, olist_oauth_*, olist_plan_push, olist_plan_list_backup, olist_cost_diffs, cron do custo), olist-oauth, olist-cost-watch, olist-plan-push, ordem venda → plano → estoque, testes
+- [ ] Parte 2 (próxima mensagem do usuário): tela, envio na hora, documentação; subir FUNCTIONS_VERSION quando a varredura de estoque terminar
+- [ ] Dono digita OLIST_V3_CLIENT_ID e OLIST_V3_CLIENT_SECRET e conecta a conta; rodar list_probe antes de escolher list_write_mode
