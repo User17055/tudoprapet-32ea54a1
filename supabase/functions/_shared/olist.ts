@@ -1,4 +1,16 @@
 import { isTransientOlistError } from "./olist-issues.ts";
+import {
+  isOlistRateLimitError,
+  normalizeSku,
+  type OlistProductPrice,
+  OlistRateLimitError,
+  roundMoney,
+} from "./olist-core.ts";
+
+// As partes sem `Deno` moram em olist-core.ts (os testes do site as importam);
+// continuam exportadas daqui para quem já importava de olist.ts.
+export { isOlistRateLimitError, normalizeSku, OlistRateLimitError, roundMoney };
+export type { OlistProductPrice };
 
 export const OLIST_PRODUCTS_SEARCH_URL = "https://api.tiny.com.br/api2/produtos.pesquisa.php";
 export const OLIST_ORDER_CREATE_URL = "https://api.tiny.com.br/api2/pedido.incluir.php";
@@ -140,14 +152,6 @@ type OlistSearchResponse = {
     produtos?: Array<{ produto?: OlistProduct }>;
   };
 };
-
-export function normalizeSku(value: unknown): string {
-  return String(value ?? "").trim().toLocaleUpperCase("pt-BR");
-}
-
-export function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
 
 export function subscriberPriceFromCost(cost: number): number {
   return roundMoney(cost * 1.05);
@@ -367,20 +371,6 @@ export function setOlistCallPriority(priority: OlistCallPriority) {
 export function olistCallsPerMinute(): number {
   const configured = Number(Deno.env.get("OLIST_API_CALLS_PER_MINUTE"));
   return Number.isFinite(configured) && configured >= 1 ? Math.floor(configured) : 30;
-}
-
-/** O limite de chamadas está cheio: a automação para e retoma na próxima rodada. */
-export class OlistRateLimitError extends Error {
-  readonly waitMs: number;
-  constructor(waitMs: number) {
-    super(`Limite de chamadas à API da Olist atingido; nova tentativa em ${Math.ceil(waitMs / 1000)} s`);
-    this.name = "OlistRateLimitError";
-    this.waitMs = Math.max(0, Math.ceil(waitMs));
-  }
-}
-
-export function isOlistRateLimitError(error: unknown): boolean {
-  return error instanceof OlistRateLimitError;
 }
 
 async function sharedLimiterRpc(name: string, body: Record<string, unknown>): Promise<unknown> {
@@ -1506,17 +1496,6 @@ async function generateAndIssue(
 export const OLIST_PRODUCT_GET_URL = "https://api.tiny.com.br/api2/produto.obter.php";
 export const OLIST_PRODUCT_PRICE_UPDATE_URL =
   "https://api.tiny.com.br/api2/produto.atualizar.precos.php";
-
-/** Produto lido ao vivo da Olist, só com o que a fila de preço precisa. */
-export interface OlistProductPrice {
-  id: string;
-  sku: string;
-  name: string;
-  price: number | null;
-  promoPrice: number | null;
-  cost: number | null;
-  status: string | null;
-}
 
 function toOlistProductPrice(raw: any): OlistProductPrice | null {
   const product = parseOlistCatalogProduct(raw);

@@ -3,7 +3,7 @@
 // Tudo aqui é puro: leituras e gravações chegam por `deps`, para os testes
 // rodarem com a Olist simulada. Regra geral: na dúvida, NÃO grava na Olist.
 
-import { isOlistRateLimitError, normalizeSku, type OlistProductPrice, roundMoney } from "./olist.ts";
+import { isOlistRateLimitError, normalizeSku, type OlistProductPrice, roundMoney } from "./olist-core.ts";
 
 export const PUSH_MAX_ATTEMPTS = 3;
 /** Públicos em que o produto é vendido ao cliente comum. */

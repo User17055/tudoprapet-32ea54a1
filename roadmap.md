@@ -33,3 +33,14 @@
 ## Conta de teste (09/10/2026)
 - [x] Excluir pedido de teste #1236 (Olist pedido 209 cancelado + conta estornada; NF-e 000139 fica como "Rejeitada" na Olist — descarte manual; Shopify voided; sessão/cobrança canceladas no banco)
 - [x] Criar conta de teste separada: teste@tudoprapet.com.br (franqueada, CNPJ fictício 99.999.999/0001-91, IE isenta, prazo 7 dias, limite R$ 5.000, login confirmado)
+
+## Em andamento (30/12/2026)
+- [ ] Preço de venda site → Olist: fechar testes, tsc ("Cannot find name 'Deno'" em _shared/olist.ts via src/test/olistPricePush.test.ts) e commit. Funções e site NÃO publicados.
+- [ ] Estoque Olist = Shopify (tudo desligado, sem publicar o site):
+  - [ ] migration stock_settings / stock_checks / stock_corrections + start_stock_sweep() / invoke_stock_audit()
+  - [ ] _shared/olist.ts: getOlistStock
+  - [ ] função stock-audit (leitura, rodada normal, varredura inicial)
+  - [ ] cópia de franquia: chave em stock_settings.cancel_twins_enabled e regras a/b/c antes de cancelar
+  - [ ] correção de saldo na Shopify (inventorySetQuantities) + voltar ao saldo anterior
+  - [ ] Admin > Estoque
+  - [ ] testes, AGENTS.md, docs/olist-pedidos-franquias.md

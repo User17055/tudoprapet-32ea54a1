@@ -12,7 +12,7 @@ import {
   runPricePush,
   type SiteVariant,
 } from "../../supabase/functions/_shared/olist-price-push.ts";
-import { OlistRateLimitError, type OlistProductPrice } from "../../supabase/functions/_shared/olist.ts";
+import { OlistRateLimitError, type OlistProductPrice } from "../../supabase/functions/_shared/olist-core.ts";
 
 // Fila "preço de venda do site -> Olist" (30/12/2026), com a Olist simulada.
 // Regra de ouro conferida em cada caso: na dúvida, `updatePrice` NÃO é chamado.
