@@ -35,6 +35,7 @@
 - [x] Criar conta de teste separada: teste@tudoprapet.com.br (franqueada, CNPJ fictício 99.999.999/0001-91, IE isenta, prazo 7 dias, limite R$ 5.000, login confirmado)
 
 ## Em andamento (30/12/2026)
+- [x] Correção urgente sameTwinItems: SKU ausente, quantidades inválidas e listas vazias rejeitados; 59 testes de estoque e 6 de cópias passaram, tipos OK; somente olist-reconcile-franchise publicada e versão 2026-12-30.3 confirmada sem executar cancelamentos nem alterar chaves.
 - [ ] Preço de venda site → Olist: fechar testes, tsc ("Cannot find name 'Deno'" em _shared/olist.ts via src/test/olistPricePush.test.ts) e commit. Funções e site NÃO publicados.
 - [ ] Estoque Olist = Shopify (tudo desligado, sem publicar o site):
   - [ ] migration stock_settings / stock_checks / stock_corrections + start_stock_sweep() / invoke_stock_audit()

@@ -79,11 +79,16 @@ export function twinItemTotals(items: TwinOrderView["items"]): Map<string, numbe
 }
 
 export function sameTwinItems(a: TwinOrderView["items"], b: TwinOrderView["items"]): boolean {
+  if (a.length === 0 || b.length === 0) return false;
+  if ([...a, ...b].some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0)) return false;
   const left = twinItemTotals(a);
   const right = twinItemTotals(b);
   if (left.size === 0 || left.size !== right.size) return false;
   for (const [key, quantity] of left) {
-    if (Math.abs((right.get(key) ?? Number.NaN) - quantity) > 1e-9) return false;
+    if (!right.has(key)) return false;
+    const otherQuantity = right.get(key)!;
+    if (!Number.isFinite(quantity) || !Number.isFinite(otherQuantity)) return false;
+    if (Math.abs(otherQuantity - quantity) > 1e-9) return false;
   }
   return true;
 }

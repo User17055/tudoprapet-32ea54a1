@@ -7,6 +7,7 @@ import {
   buildOlistFranchiseOrder,
   ensureOlistOrderApproved,
   ensureOlistOrderReceivable,
+  FRANCHISE_ORDER_MARKER,
   findImportedTwinOrders,
   findOlistOrderByExternalReference,
   issueFranchiseInvoiceSafely,
@@ -219,16 +220,28 @@ const twinSearch = {
   },
 };
 
+const twinItems = [{ item: { codigo: "ABC-1", descricao: "Item", quantidade: 2 } }];
+const originalTwinOrder = () => order({
+  id: 727, obs: `${FRANCHISE_ORDER_MARKER} 1343`, situacao: "Aprovado",
+  numero_ecommerce: "1343", itens: twinItems,
+});
+const importedTwinOrder = (fields: Record<string, unknown> = {}) => order({
+  id: 728, obs: "", situacao: "Em aberto", id_nota_fiscal: 0,
+  numero_ecommerce: "1343", itens: twinItems, ...fields,
+});
+
 Deno.test("aponta a cópia importada sem cancelar quando o cancelamento está desligado", async () => {
   const stub = stubOlist([
+    originalTwinOrder(),
     twinSearch,
-    order({ id: 728, obs: "", situacao: "Em aberto", id_nota_fiscal: 0 }),
+    importedTwinOrder(),
     noRecords, // contas do 728
   ]);
   try {
-    const result = await findImportedTwinOrders("1343", "727", "token-test", false);
-    assertEquals(result.twins.map((twin) => twin.number), ["728"]);
-    assertEquals(result.cancelled, []);
+    const result = await findImportedTwinOrders("727", "token-test", false);
+    assertEquals(result.findings.map((twin) => twin.number), ["728"]);
+    assertEquals(result.findings[0].wouldCancel, true, JSON.stringify(result));
+    assertEquals(result.findings.filter((twin) => twin.cancelled), []);
     assertEquals(called(stub.calls, "pedido.alterar.situacao.php").length, 0);
   } finally {
     stub.restore();
@@ -237,14 +250,21 @@ Deno.test("aponta a cópia importada sem cancelar quando o cancelamento está de
 
 Deno.test("cancela a cópia importada quando ligado", async () => {
   const stub = stubOlist([
+    originalTwinOrder(),
     twinSearch,
-    order({ id: 728, obs: "", situacao: "Em aberto", id_nota_fiscal: 0 }),
+    importedTwinOrder(),
+    noRecords,
+    originalTwinOrder(), // releitura antes
+    importedTwinOrder(),
     noRecords,
     ok,
+    importedTwinOrder({ situacao: "Cancelado" }), // releitura depois
+    originalTwinOrder(),
   ]);
   try {
-    const result = await findImportedTwinOrders("1343", "727", "token-test", true);
-    assertEquals(result.cancelled, ["728"]);
+    const result = await findImportedTwinOrders("727", "token-test", true);
+    assertEquals(result.findings.filter((twin) => twin.cancelled).map((twin) => twin.id), ["728"], JSON.stringify(result));
+    assertEquals(result.disableCancel, false);
     const change = called(stub.calls, "pedido.alterar.situacao.php")[0];
     assertEquals(change.body.get("id"), "728");
     assertEquals(change.body.get("situacao"), "cancelado");
@@ -259,10 +279,33 @@ Deno.test("cópia com nota, com conta ou já andando nunca é cancelada", async 
     { fields: { situacao: "Aprovado", id_nota_fiscal: 0 }, extra: [] },
     { fields: { situacao: "Em aberto", id_nota_fiscal: 0 }, extra: [account77] },
   ]) {
-    const stub = stubOlist([twinSearch, order({ id: 728, obs: "", ...twin.fields }), ...twin.extra]);
+    const stub = stubOlist([originalTwinOrder(), twinSearch, importedTwinOrder(twin.fields), ...(twin.extra.length ? twin.extra : [noRecords])]);
     try {
-      const result = await findImportedTwinOrders("1343", "727", "token-test", true);
-      assertEquals(result.twins, []);
+      const result = await findImportedTwinOrders("727", "token-test", true);
+      assertEquals(result.findings, []);
+      assertEquals(called(stub.calls, "pedido.alterar.situacao.php").length, 0);
+    } finally {
+      stub.restore();
+    }
+  }
+});
+
+Deno.test("cópia com outro SKU ou pedidos sem itens não cancela pela API", async () => {
+  for (const [originalItems, copyItems] of [
+    [twinItems, [{ item: { codigo: "ABC-2", descricao: "Item", quantidade: 2 } }]],
+    [[], []],
+  ]) {
+    const stub = stubOlist([
+      order({ id: 727, obs: `${FRANCHISE_ORDER_MARKER} 1343`, situacao: "Aprovado", numero_ecommerce: "1343", itens: originalItems }),
+      twinSearch,
+      importedTwinOrder({ itens: copyItems }),
+      noRecords,
+    ]);
+    try {
+      const result = await findImportedTwinOrders("727", "token-test", true);
+      assertEquals(result.findings[0].wouldCancel, false);
+      assertEquals(result.findings[0].cancelled, false);
+      assertEquals(result.findings[0].reason.includes("itens ou quantidades diferentes"), true);
       assertEquals(called(stub.calls, "pedido.alterar.situacao.php").length, 0);
     } finally {
       stub.restore();

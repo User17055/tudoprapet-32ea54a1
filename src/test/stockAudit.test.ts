@@ -138,6 +138,45 @@ describe("cópia importada do pedido de franquia", () => {
     }
   });
 
+  it("SKU trocado com a mesma quantidade nos dois itens não cancela", async () => {
+    const originalItems = [
+      { sku: "ABC-1", description: "Item 1", quantity: 2 },
+      { sku: "ABC-2", description: "Item 2", quantity: 2 },
+    ];
+    const changedItems = [originalItems[0], { ...originalItems[1], sku: "ABC-3" }];
+    expect(sameTwinItems(originalItems, changedItems)).toBe(false);
+    expect(sameTwinItems(changedItems, originalItems)).toBe(false);
+    const olist = fakeOlistOrders({ orders: [order({ items: originalItems }), twin({ items: changedItems })] });
+    const result = await checkImportedTwins("727", true, olist.deps);
+    expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+    expect(result.findings[0]).toMatchObject({ wouldCancel: false, cancelled: false });
+    expect(result.findings[0].reason).toContain("itens ou quantidades diferentes");
+  });
+
+  it("pedido lido sem itens nos dois lados não cancela", async () => {
+    const olist = fakeOlistOrders({ orders: [order({ items: [] }), twin({ items: [] })] });
+    const result = await checkImportedTwins("727", true, olist.deps);
+    expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+    expect(result.findings[0]).toMatchObject({ wouldCancel: false, cancelled: false });
+    expect(result.findings[0].reason).toContain("itens ou quantidades diferentes");
+  });
+
+  it.each([Number.NaN, Infinity, -Infinity, 0, -1])("quantidade inválida %s em qualquer lado não cancela", async (quantity) => {
+    const invalidItems = [{ ...ITEMS[0], quantity }, ITEMS[1]];
+    expect(sameTwinItems(invalidItems, ITEMS)).toBe(false);
+    expect(sameTwinItems(ITEMS, invalidItems)).toBe(false);
+    expect(sameTwinItems(invalidItems, invalidItems)).toBe(false);
+    for (const orders of [
+      [order({ items: invalidItems }), twin()],
+      [order(), twin({ items: invalidItems })],
+    ]) {
+      const olist = fakeOlistOrders({ orders });
+      const result = await checkImportedTwins("727", true, olist.deps);
+      expect(olist.deps.cancelOrder).not.toHaveBeenCalled();
+      expect(result.findings[0].wouldCancel).toBe(false);
+    }
+  });
+
   it("leitura da cópia com erro: não cancela e aponta", async () => {
     const olist = fakeOlistOrders({ orders: [order(), twin()], failRead: ["728"] });
     const result = await checkImportedTwins("727", true, olist.deps);
