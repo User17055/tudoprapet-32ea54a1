@@ -122,6 +122,30 @@ async function workQueue(admin: SupabaseClient, token: string, deadline: number)
   return summary;
 }
 
+/**
+ * Fila "preço de venda do site -> Olist": roda por último, depois das tarefas
+ * de pedido, em outra function e com orçamento próprio. Isolada: uma falha
+ * aqui nunca derruba a rotina (mesmo padrão do olist-reconcile-franchise).
+ */
+function schedulePricePush(serviceRole: string) {
+  try {
+    const task = fetch(`${Deno.env.get("SUPABASE_URL")!}/functions/v1/olist-price-push`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${serviceRole}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "run", source: "olist-sales-sync" }),
+    }).then(async (response) => {
+      await response.text().catch(() => "");
+      if (!response.ok) console.error("Fila de preço da Olist recusada:", response.status);
+    }).catch(() => console.error("Falha isolada na fila de preço da Olist"));
+    const runtime = (globalThis as unknown as {
+      EdgeRuntime?: { waitUntil(value: Promise<unknown>): void };
+    }).EdgeRuntime;
+    runtime?.waitUntil(task);
+  } catch {
+    console.error("Falha isolada na fila de preço da Olist");
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return errorResponse("Método não permitido", 405);
   const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -158,5 +182,6 @@ Deno.serve(async (req) => {
     updated_at: new Date().toISOString(),
   });
   if (stateError) console.error("olist-sales-sync estado:", stateError);
+  schedulePricePush(serviceRole);
   return jsonResponse(result);
 });

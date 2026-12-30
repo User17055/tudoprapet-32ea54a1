@@ -1085,6 +1085,68 @@ export type Database = {
         }
         Relationships: []
       }
+      olist_price_audit: {
+        Row: {
+          checked_at: string
+          difference: number | null
+          noted_olist_price: number | null
+          noted_site_price: number | null
+          olist_price: number | null
+          olist_product_id: string | null
+          reason: string
+          shopify_product_id: string
+          shopify_variant_id: string
+          site_price: number | null
+          sku: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          difference?: number | null
+          noted_olist_price?: number | null
+          noted_site_price?: number | null
+          olist_price?: number | null
+          olist_product_id?: string | null
+          reason: string
+          shopify_product_id: string
+          shopify_variant_id: string
+          site_price?: number | null
+          sku?: string | null
+          status?: string
+        }
+        Update: {
+          checked_at?: string
+          difference?: number | null
+          noted_olist_price?: number | null
+          noted_site_price?: number | null
+          olist_price?: number | null
+          olist_product_id?: string | null
+          reason?: string
+          shopify_product_id?: string
+          shopify_variant_id?: string
+          site_price?: number | null
+          sku?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      olist_price_audit_products: {
+        Row: {
+          checked_at: string
+          shopify_product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          shopify_product_id: string
+        }
+        Update: {
+          checked_at?: string
+          shopify_product_id?: string
+        }
+        Relationships: []
+      }
       olist_price_list_exceptions: {
         Row: {
           fetched_at: string
@@ -1196,6 +1258,101 @@ export type Database = {
           name?: string
           olist_price_list_id?: string
           run_id?: string
+        }
+        Relationships: []
+      }
+      olist_price_push: {
+        Row: {
+          approved_by: string | null
+          attempts: number
+          claimed_from: string | null
+          created_at: string
+          done_at: string | null
+          expected_olist_price: number | null
+          expected_site_price: number | null
+          id: string
+          next_attempt_at: string | null
+          olist_price_after: number | null
+          olist_price_before: number | null
+          olist_product_id: string | null
+          origin: string
+          reason: string | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          site_price: number | null
+          sku: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          attempts?: number
+          claimed_from?: string | null
+          created_at?: string
+          done_at?: string | null
+          expected_olist_price?: number | null
+          expected_site_price?: number | null
+          id?: string
+          next_attempt_at?: string | null
+          olist_price_after?: number | null
+          olist_price_before?: number | null
+          olist_product_id?: string | null
+          origin?: string
+          reason?: string | null
+          shopify_product_id?: string | null
+          shopify_variant_id: string
+          site_price?: number | null
+          sku?: string | null
+          status: string
+        }
+        Update: {
+          approved_by?: string | null
+          attempts?: number
+          claimed_from?: string | null
+          created_at?: string
+          done_at?: string | null
+          expected_olist_price?: number | null
+          expected_site_price?: number | null
+          id?: string
+          next_attempt_at?: string | null
+          olist_price_after?: number | null
+          olist_price_before?: number | null
+          olist_product_id?: string | null
+          origin?: string
+          reason?: string | null
+          shopify_product_id?: string | null
+          shopify_variant_id?: string
+          site_price?: number | null
+          sku?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      olist_price_settings: {
+        Row: {
+          audit_enabled: boolean
+          auto_enabled: boolean
+          id: boolean
+          max_auto_change_percent: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audit_enabled?: boolean
+          auto_enabled?: boolean
+          id?: boolean
+          max_auto_change_percent?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          audit_enabled?: boolean
+          auto_enabled?: boolean
+          id?: boolean
+          max_auto_change_percent?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2318,6 +2475,36 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: boolean
       }
+      claim_olist_price_push: {
+        Args: { p_include_pending: boolean; p_limit: number }
+        Returns: {
+          approved_by: string | null
+          attempts: number
+          claimed_from: string | null
+          created_at: string
+          done_at: string | null
+          expected_olist_price: number | null
+          expected_site_price: number | null
+          id: string
+          next_attempt_at: string | null
+          olist_price_after: number | null
+          olist_price_before: number | null
+          olist_product_id: string | null
+          origin: string
+          reason: string | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          site_price: number | null
+          sku: string | null
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "olist_price_push"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_payment_actions: {
         Args: { p_limit?: number }
         Returns: {
@@ -2411,12 +2598,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      enqueue_olist_price_push: {
+        Args: {
+          p_approved_by?: string
+          p_expected_olist?: number
+          p_expected_site?: number
+          p_origin: string
+          p_product: string
+          p_site_price: number
+          p_sku: string
+          p_status: string
+          p_variant: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      invoke_olist_price_push: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       invoke_payment_reconciliation: {
         Args: Record<PropertyKey, never>
@@ -2427,6 +2632,13 @@ export type Database = {
       is_tax_id_available: { Args: { _tax_id: string }; Returns: boolean }
       is_valid_cnpj: { Args: { value: string }; Returns: boolean }
       is_valid_cpf: { Args: { value: string }; Returns: boolean }
+      next_olist_price_audit_products: {
+        Args: { p_limit: number }
+        Returns: {
+          checked_at: string
+          shopify_product_id: string
+        }[]
+      }
       olist_issue_needs_action: {
         Args: { p_message: string }
         Returns: boolean

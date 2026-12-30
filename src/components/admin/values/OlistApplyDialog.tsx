@@ -31,6 +31,8 @@ type Plan = {
   franchiseOrigin: string;
   subscriberOrigin: string;
   changed: boolean;
+  /** "site": o envio automático para a Olist está ligado e a venda da Olist não é copiada. */
+  saleSource?: "site";
   error?: string;
 };
 
@@ -181,7 +183,9 @@ export function OlistApplyDialog({ targets, catalogDate, catalogId, open, onClos
           <DialogDescription>
             {targets.length} variante{targets.length === 1 ? "" : "s"} selecionada{targets.length === 1 ? "" : "s"}. Usa o catálogo lido {catalogDate ?? "anteriormente"};
             não consulta nem altera a Olist. Importa o custo e os preços das listas Franqueados e Plano São Francisco. Sem preço de lista, usa o custo para franquia e a regra da categoria para o Clube.
-            A venda da Olist atualiza o Valor do Cliente quando o preço efetivo diverge. O preço-base da Shopify é preservado.
+            {plans?.some((plan) => plan.saleSource === "site")
+              ? "O preço de venda é o do site: a venda da Olist não é copiada para o Valor do Cliente, e o site é que envia o preço de venda para a Olist."
+              : "A venda da Olist atualiza o Valor do Cliente quando o preço efetivo diverge."} O preço-base da Shopify é preservado.
           </DialogDescription>
         </DialogHeader>
 

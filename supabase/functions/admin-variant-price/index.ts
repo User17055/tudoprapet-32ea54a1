@@ -4,6 +4,35 @@
 import { corsHeaders, errorResponse, FUNCTIONS_VERSION, jsonResponse } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
 import { ADMIN_API } from "../_shared/shopify.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+
+/**
+ * Preço-base mudou e a variante não tem Valor do Cliente: o preço do site
+ * mudou, então entra na fila da Olist. Só com o envio automático LIGADO, e
+ * nunca faz falhar o salvamento (a Shopify já confirmou).
+ */
+async function queueOlistPricePush(productId: string, variantId: string, price: number) {
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: settings } = await admin.from("olist_price_settings")
+      .select("auto_enabled").eq("id", true).maybeSingle();
+    if (settings?.auto_enabled !== true) return;
+    const { data: customer, error } = await admin.from("customer_prices")
+      .select("shopify_variant_id").eq("shopify_variant_id", variantId).maybeSingle();
+    if (error || customer) return;
+    const { error: queueError } = await admin.rpc("enqueue_olist_price_push", {
+      p_product: productId,
+      p_variant: variantId,
+      p_sku: null,
+      p_site_price: price,
+      p_status: "pending",
+      p_origin: "shopify_price",
+    });
+    if (queueError) console.error("[admin-variant-price] fila de preço da Olist", queueError.message);
+  } catch (error) {
+    console.error("[admin-variant-price] fila de preço da Olist", error instanceof Error ? error.message : "erro");
+  }
+}
 
 const MUTATION = `
   mutation SetVariantPrice($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
@@ -90,6 +119,8 @@ Deno.serve(async (req) => {
   // 200 com ok:false de propósito: o supabase-js esconde o corpo em respostas
   // não-2xx, e sem o corpo o admin só vê "non-2xx status code".
   if (!result) return jsonResponse({ ok: false, version: FUNCTIONS_VERSION, error: lastError });
+
+  await queueOlistPricePush(productId, variantId, price);
 
   return jsonResponse({
     ok: true,

@@ -27,6 +27,7 @@ import {
 } from "../_shared/olist-cost-apply.ts";
 import { effectiveListPrice, priceListIds, positiveMoney } from "../_shared/olist-list-values.ts";
 import { planCatalogApply, type CatalogApplyItem, type SnapshotRow } from "../_shared/olist-catalog.ts";
+import { keepSiteSalePrice } from "../_shared/olist-price-push.ts";
 
 const MAX_APPLY_ITEMS = 100;
 const APPLY_CONCURRENCY = 4;
@@ -323,7 +324,14 @@ async function apply(admin: SupabaseClient, body: Body, userId: string) {
     };
     return { ...row, sale, franchiseList: priceFor(priceListIds.franchise), subscriberList: priceFor(priceListIds.subscriber) };
   });
-  const plans = planCatalogApply(
+  // Envio automático do preço de venda para a Olist LIGADO: quem manda é o
+  // site, então a venda da Olist deixa de ser copiada para o Valor do Cliente.
+  // Desligado (padrão): comportamento de sempre, sem nenhuma diferença.
+  const { data: pushSettings, error: pushSettingsError } = await admin.from("olist_price_settings")
+    .select("auto_enabled").eq("id", true).maybeSingle();
+  if (pushSettingsError) throw pushSettingsError;
+  const siteOwnsSalePrice = pushSettings?.auto_enabled === true;
+  const basePlans = planCatalogApply(
     items,
     snapshot as SnapshotRow[],
     {
@@ -337,6 +345,7 @@ async function apply(admin: SupabaseClient, body: Body, userId: string) {
     },
     (productId, cost, weightKg) => derivedPricesFromCost(productId, cost, weightKg, rules),
   );
+  const plans = siteOwnsSalePrice ? basePlans.map((plan) => keepSiteSalePrice(plan)) : basePlans;
 
   const results = await runLimited(plans, APPLY_CONCURRENCY, async (plan) => {
     if (dryRun || plan.status !== "ok") return plan;
@@ -371,7 +380,10 @@ async function apply(admin: SupabaseClient, body: Body, userId: string) {
       failed: results.filter((result) => result.status === "error").length,
     });
   }
-  return jsonResponse({ ok: true, version: FUNCTIONS_VERSION, runId, dryRun, results });
+  return jsonResponse({
+    ok: true, version: FUNCTIONS_VERSION, runId, dryRun, results,
+    ...(siteOwnsSalePrice ? { saleSource: "site" } : {}),
+  });
 }
 
 Deno.serve(async (req) => {

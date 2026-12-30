@@ -19,6 +19,7 @@ import { isMissingValue, isSaleAtOrBelowCost, isSubscriberPriceNotVisible, match
 import { parsePackageWeightKg } from "@/lib/packageWeight";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OlistCatalogPanel } from "@/components/admin/values/OlistCatalogPanel";
+import { OlistPricePushCard } from "@/components/admin/values/OlistPricePushCard";
 import { OlistApplyDialog, type ApplyTarget } from "@/components/admin/values/OlistApplyDialog";
 import {
   fetchOlistCatalogData,
@@ -406,6 +407,11 @@ export default function ValuesTab() {
       variant,
     }))), [products]);
 
+  const variantTitles = useMemo(() => new Map(rows.map((row) => [
+    row.variant.id,
+    `${row.productTitle}${row.variant.title && row.variant.title !== "Default Title" ? ` · ${row.variant.title}` : ""}`,
+  ])), [rows]);
+
   const rowsWithSku = useMemo(
     () => rows.filter((row) => row.variant.sku?.trim()),
     [rows],
@@ -711,6 +717,13 @@ export default function ValuesTab() {
       values[field] = price;
     }
     const { shopify, ...local } = values;
+    // Valor do Cliente igual ou abaixo do custo: o produto deixa de aparecer
+    // na loja para o cliente comum. Avisa antes de salvar.
+    const savedCost = values.cost ?? costMap.get(row.variant.id)?.cost;
+    if (typeof local.customer === "number" && isSaleAtOrBelowCost(local.customer, savedCost == null ? null : Number(savedCost)) &&
+      !confirm(`O Valor do Cliente informado é igual ou menor que o custo de "${row.productTitle}". Se salvar, o produto some da loja para o cliente comum. Salvar mesmo assim?`)) {
+      return;
+    }
     setSavingId(row.variant.id);
     let shopifySaved = false;
     try {
@@ -781,6 +794,8 @@ export default function ValuesTab() {
         onBusyChange={setCatalogBusyState}
         onReloaded={loadOlist}
       />
+
+      <OlistPricePushCard titles={variantTitles} />
 
       {olistProgress && (
         <div className="rounded-lg border bg-card p-4">

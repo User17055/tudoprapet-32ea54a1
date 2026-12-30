@@ -1496,3 +1496,124 @@ async function generateAndIssue(
   const issued = await issueOlistInvoice(invoice, params.token);
   return { invoice: issued, status: issued.issued ? "issued" : "pending", error: null };
 }
+
+// ---------------------------------------------------------------------------
+// Preço de venda do site -> Olist (exceção única à mão única, 30/12/2026).
+// Só a fila `olist_price_push` chama `updateOlistSalePrice`, e ela só grava o
+// campo "preço de venda": custo, listas, estoque e promocional ficam fora.
+// ---------------------------------------------------------------------------
+
+export const OLIST_PRODUCT_GET_URL = "https://api.tiny.com.br/api2/produto.obter.php";
+export const OLIST_PRODUCT_PRICE_UPDATE_URL =
+  "https://api.tiny.com.br/api2/produto.atualizar.precos.php";
+
+/** Produto lido ao vivo da Olist, só com o que a fila de preço precisa. */
+export interface OlistProductPrice {
+  id: string;
+  sku: string;
+  name: string;
+  price: number | null;
+  promoPrice: number | null;
+  cost: number | null;
+  status: string | null;
+}
+
+function toOlistProductPrice(raw: any): OlistProductPrice | null {
+  const product = parseOlistCatalogProduct(raw);
+  if (!product) return null;
+  const { variationType: _variationType, ...rest } = product;
+  return rest;
+}
+
+/** Leitura ao vivo de um produto (`produto.obter`). Nunca grava. */
+export async function getOlistProductPrice(id: string, token: string): Promise<OlistProductPrice> {
+  const payload = await olistPost(OLIST_PRODUCT_GET_URL, token, { id: String(id) });
+  if (payload?.retorno?.status !== "OK") throw lookupError(payload);
+  const product = toOlistProductPrice(payload.retorno.produto);
+  if (!product) throw new OlistNotFoundError("Produto não localizado na Olist");
+  return product;
+}
+
+/** Páginas lidas na pesquisa por SKU; acima disso o termo é amplo demais para garantir que não há repetido. */
+const OLIST_SKU_SEARCH_MAX_PAGES = 3;
+
+/**
+ * Produtos cujo código é EXATAMENTE o SKU (normalizeSku). Mais de um = SKU
+ * repetido na Olist: quem chama não pode escolher um deles para gravar.
+ */
+export async function findOlistProductsBySku(sku: string, token: string): Promise<OlistProductPrice[]> {
+  const wanted = normalizeSku(sku);
+  if (!wanted) return [];
+  const found = new Map<string, OlistProductPrice>();
+  for (let page = 1; ; page++) {
+    const payload = await olistPost(OLIST_PRODUCTS_SEARCH_URL, token, {
+      pesquisa: sku.trim(),
+      pagina: String(page),
+    });
+    if (payload?.retorno?.status !== "OK") break;
+    for (const entry of payload.retorno.produtos ?? []) {
+      const product = toOlistProductPrice(entry?.produto ?? entry);
+      if (product && normalizeSku(product.sku) === wanted) found.set(product.id, product);
+    }
+    const totalPages = Number(payload.retorno.numero_paginas) || 1;
+    if (page >= totalPages) break;
+    if (page >= OLIST_SKU_SEARCH_MAX_PAGES) {
+      throw new Error("A pesquisa do SKU na Olist devolveu resultados demais para conferir repetidos");
+    }
+  }
+  return [...found.values()];
+}
+
+/**
+ * O envio pode ou não ter chegado (rede caiu, HTTP de erro, resposta ilegível).
+ * Quem chama relê a Olist antes de tentar de novo.
+ */
+export class OlistWriteUncertainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OlistWriteUncertainError";
+  }
+}
+
+/**
+ * Grava SOMENTE o preço de venda de um produto (`produto.atualizar.precos`).
+ * Nunca envia `preco_promocional`. Só é sucesso com `retorno.status` "OK" e o
+ * registro também "OK". O token vai na query string, então nenhuma mensagem de
+ * erro daqui repassa a URL nem o texto do erro de rede (o Deno inclui a URL).
+ */
+export async function updateOlistSalePrice(id: string, price: number, token: string): Promise<void> {
+  const productId = String(id ?? "").trim();
+  if (!/^\d{1,15}$/.test(productId) || /^0+$/.test(productId)) {
+    throw new Error("ID do produto na Olist inválido");
+  }
+  if (!Number.isFinite(price) || price <= 0) throw new Error("Preço de venda inválido");
+  await olistThrottle();
+  const query = new URLSearchParams({ token, formato: "JSON" });
+  let response: Response;
+  try {
+    response = await fetch(`${OLIST_PRODUCT_PRICE_UPDATE_URL}?${query}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ precos: [{ id: Number(productId), preco: roundMoney(price).toFixed(2) }] }),
+    });
+  } catch {
+    throw new OlistWriteUncertainError("Falha de rede ao enviar o preço à Olist");
+  }
+  if (!response.ok) throw new OlistWriteUncertainError(`Olist respondeu HTTP ${response.status}`);
+  let payload: any;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new OlistWriteUncertainError("Resposta ilegível da Olist ao enviar o preço");
+  }
+  const root = payload?.retorno;
+  if (root?.status !== "OK") {
+    const message = responseErrors(payload);
+    if (message.includes("API Bloqueada")) noteOlistBlock();
+    throw new Error(message);
+  }
+  const raw = root.registros;
+  const records = (Array.isArray(raw) ? raw : raw ? [raw] : []).map((entry: any) => entry?.registro ?? entry);
+  const record = records.find((entry: any) => String(entry?.id ?? "") === productId);
+  if (!record || record.status !== "OK") throw new Error(responseErrors(payload));
+}

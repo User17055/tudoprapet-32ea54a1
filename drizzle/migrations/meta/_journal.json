@@ -176,6 +176,20 @@
       "when": 1797529729685,
       "tag": "0024_restrict_public_hero_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798640805018,
+      "tag": "0025_olist_price_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798641225266,
+      "tag": "0026_olist_price_push_grants",
+      "breakpoints": true
     }
   ]
 }
