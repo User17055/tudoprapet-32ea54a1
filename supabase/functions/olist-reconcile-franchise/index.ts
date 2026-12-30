@@ -493,16 +493,39 @@ async function retryFranchiseReceivables(admin: SupabaseClient, token: string) {
 const TWIN_CHECK_SPACING_MS = [15 * 60_000, 60 * 60_000, 6 * 60 * 60_000];
 
 /**
- * Pedido de franquia duplicado pela importação da Shopify (mesmo número,
- * em aberto, sem nota e sem conta). Só cancela com OLIST_CANCEL_IMPORTED_TWINS
- * = "true"; sem isso, aponta na Revisão Olist para cancelar à mão.
+ * Pedido de franquia duplicado pela importação da Shopify: a cópia baixa o
+ * estoque pela segunda vez. A chave é stock_settings.cancel_twins_enabled (o
+ * secret OLIST_CANCEL_IMPORTED_TWINS deixou de valer). Só cancela quando todas
+ * as regras de _shared/franchise-twin.ts passam, lidas na hora; senão aponta
+ * na Revisão Olist com o motivo. Desligada, grava o motivo e se passaria.
  */
 async function checkFranchiseImportedTwins(admin: SupabaseClient, token: string) {
-  const summary = { checked: 0, found: 0, cancelled: 0, failed: 0 };
-  const cancel = Deno.env.get("OLIST_CANCEL_IMPORTED_TWINS") === "true";
+  const summary = { checked: 0, found: 0, cancelled: 0, failed: 0, wouldCancel: 0, cancelEnabled: false, disabled: false };
+  // Sem conseguir ler a chave vale o mais seguro: não cancela.
+  const { data: settings, error: settingsError } = await admin.from("stock_settings")
+    .select("cancel_twins_enabled,cancel_twins_enabled_at").eq("id", true).maybeSingle();
+  if (settingsError) console.error("Falha ao ler a chave de cancelamento de cópias:", settingsError.message);
+  let cancel = !settingsError && settings?.cancel_twins_enabled === true;
+  summary.cancelEnabled = cancel;
+  const enabledAt = cancel && settings?.cancel_twins_enabled_at ? Date.parse(settings.cancel_twins_enabled_at) : 0;
   const now = Date.now();
+  const columns = "id,created_at,olist_order_id,olist_twin_checks,olist_twin_checked_at,olist_twin_status";
+
+  // Cópia já apontada e chave ligada depois da última conferência: reconfere
+  // agora (a rotina roda a cada 10 min), sem esperar as 6 horas.
+  let recheck: Array<Record<string, any>> = [];
+  if (cancel) {
+    const { data, error } = await admin.from("checkout_sessions").select(columns)
+      .eq("customer_type", "franchise").eq("olist_twin_status", "found").not("olist_order_id", "is", null)
+      .order("olist_twin_checked_at", { ascending: true, nullsFirst: true }).limit(10);
+    if (error) console.error("Falha ao listar cópias apontadas:", error.message);
+    recheck = (data || []).filter((row) =>
+      !row.olist_twin_checked_at || Date.parse(row.olist_twin_checked_at) < (enabledAt || now));
+  }
+  const urgent = new Set(recheck.map((row) => row.id));
+
   const { data: rows, error } = await admin.from("checkout_sessions")
-    .select("id,created_at,olist_order_id,olist_twin_checks,olist_twin_checked_at,olist_twin_status")
+    .select(columns)
     .eq("customer_type", "franchise")
     .not("olist_order_id", "is", null)
     .gte("created_at", new Date(now - 14 * 24 * 60 * 60_000).toISOString())
@@ -514,55 +537,71 @@ async function checkFranchiseImportedTwins(admin: SupabaseClient, token: string)
     console.error("Falha ao listar franquias para conferir duplicidade:", error);
     return summary;
   }
-  for (const row of rows || []) {
+  const queue = [...recheck, ...(rows || []).filter((row) => !urgent.has(row.id))];
+  for (const row of queue) {
     if (outOfTime() || summary.checked >= 3) break;
     const checks = Number(row.olist_twin_checks) || 0;
-    const spacing = TWIN_CHECK_SPACING_MS[Math.min(checks, TWIN_CHECK_SPACING_MS.length - 1)];
-    const last = row.olist_twin_checked_at ? Date.parse(row.olist_twin_checked_at) : 0;
-    if (checks > 0 && now - last < spacing) continue;
-    // Fora das conferências normais, só a cópia apontada e não cancelada volta.
-    if (checks >= TWIN_CHECK_SPACING_MS.length && row.olist_twin_status !== "found") continue;
+    if (!urgent.has(row.id)) {
+      const spacing = TWIN_CHECK_SPACING_MS[Math.min(checks, TWIN_CHECK_SPACING_MS.length - 1)];
+      const last = row.olist_twin_checked_at ? Date.parse(row.olist_twin_checked_at) : 0;
+      if (checks > 0 && now - last < spacing) continue;
+      // Fora das conferências normais, só a cópia apontada e não cancelada volta.
+      if (checks >= TWIN_CHECK_SPACING_MS.length && row.olist_twin_status !== "found") continue;
+    }
     summary.checked++;
     try {
-      const details = await getOlistOrderReconciliationDetails(String(row.olist_order_id), token);
-      if (!details.externalReference) throw new Error("Pedido da Olist sem número de e-commerce");
-      const result = await findImportedTwinOrders(
-        details.externalReference,
-        String(row.olist_order_id),
-        token,
-        cancel,
-      );
-      summary.found += result.twins.length;
-      summary.cancelled += result.cancelled.length;
-      const pending = result.twins.filter((twin) => !result.cancelled.includes(twin.id));
-      const status = pending.length
+      const result = await findImportedTwinOrders(String(row.olist_order_id), token, cancel);
+      const cancelled = result.findings.filter((finding) => finding.cancelled);
+      const open = result.findings.filter((finding) => !finding.cancelled);
+      summary.found += result.findings.length;
+      summary.cancelled += cancelled.length;
+      summary.wouldCancel += open.filter((finding) => finding.wouldCancel).length;
+      if (result.findings.some((finding) => finding.error)) summary.failed++;
+      const status = open.length
         ? "found"
-        : result.cancelled.length
+        : cancelled.length
         ? "cancelled"
+        // Original ilegível: não dá para dizer que a cópia sumiu; fica como estava.
+        : result.originalProblem
+        ? row.olist_twin_status
         : row.olist_twin_status === "found"
         ? "resolved"
         : row.olist_twin_status;
-      if (result.twins.length) {
-        console.warn(
-          `Pedido ${details.number} da franquia duplicado pela importação Shopify:`,
-          result.twins.map((twin) => twin.number).join(", "),
-          cancel ? "(cancelado)" : "(apontado; cancelamento automático desligado)",
-        );
+      const reason = result.originalProblem
+        ? `não cancelar: ${result.originalProblem}`
+        : result.findings.length
+        ? result.findings.map((finding) => `${finding.number}: ${finding.reason}`).join(" | ")
+        : null;
+      if (result.findings.length || result.originalProblem) {
+        console.warn(`Sessão ${row.id}: cópia de pedido de franquia -`, reason);
       }
       await admin.from("checkout_sessions").update({
         olist_twin_checks: checks + 1,
         olist_twin_checked_at: new Date().toISOString(),
         olist_twin_status: status ?? null,
-        ...(result.twins.length
-          ? { olist_twin_order_numbers: result.twins.map((twin) => twin.number).join(", ") }
+        olist_twin_reason: reason ? reason.slice(0, 900) : null,
+        olist_twin_would_cancel: open.length ? open.every((finding) => finding.wouldCancel) : null,
+        ...(result.findings.length
+          ? { olist_twin_order_numbers: result.findings.map((finding) => finding.number).join(", ") }
           : {}),
       }).eq("id", row.id);
+      if (result.disableCancel) {
+        // A releitura depois do cancelamento não bateu: para de cancelar até alguém olhar.
+        cancel = false;
+        summary.disabled = true;
+        const { error: disableError } = await admin.from("stock_settings")
+          .update({ cancel_twins_enabled: false }).eq("id", true);
+        if (disableError) console.error("Falha ao desligar o cancelamento de cópias:", disableError.message);
+        console.error(`Cancelamento de cópias DESLIGADO depois de erro na sessão ${row.id}:`, reason);
+      }
     } catch (rowError) {
       summary.failed++;
       console.error(`Falha ao conferir duplicidade da sessão ${row.id}:`, rowError);
       await admin.from("checkout_sessions").update({
         olist_twin_checks: checks + 1,
         olist_twin_checked_at: new Date().toISOString(),
+        olist_twin_reason: `não cancelar: a conferência falhou (${rowError instanceof Error ? rowError.message : "erro"})`.slice(0, 900),
+        olist_twin_would_cancel: false,
       }).eq("id", row.id);
     }
   }

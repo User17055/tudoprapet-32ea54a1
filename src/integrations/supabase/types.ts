@@ -276,7 +276,9 @@ export type Database = {
           olist_twin_checked_at: string | null
           olist_twin_checks: number
           olist_twin_order_numbers: string | null
+          olist_twin_reason: string | null
           olist_twin_status: string | null
+          olist_twin_would_cancel: boolean | null
           pricing_snapshot: NonNullable<Json>
           referral_code: string | null
           referral_employee_name: string | null
@@ -331,7 +333,9 @@ export type Database = {
           olist_twin_checked_at?: string | null
           olist_twin_checks?: number
           olist_twin_order_numbers?: string | null
+          olist_twin_reason?: string | null
           olist_twin_status?: string | null
+          olist_twin_would_cancel?: boolean | null
           pricing_snapshot?: NonNullable<Json>
           referral_code?: string | null
           referral_employee_name?: string | null
@@ -385,7 +389,9 @@ export type Database = {
           olist_twin_checked_at?: string | null
           olist_twin_checks?: number
           olist_twin_order_numbers?: string | null
+          olist_twin_reason?: string | null
           olist_twin_status?: string | null
+          olist_twin_would_cancel?: boolean | null
           pricing_snapshot?: NonNullable<Json>
           referral_code?: string | null
           referral_employee_name?: string | null
@@ -2289,6 +2295,162 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_checks: {
+        Row: {
+          cause: string | null
+          cause_quantity: number | null
+          checked_at: string
+          difference: number | null
+          olist_product_id: string | null
+          olist_reservado: number | null
+          olist_saldo: number | null
+          reason: string | null
+          shopify_available: number | null
+          shopify_committed: number | null
+          shopify_on_hand: number | null
+          shopify_product_id: string | null
+          shopify_variant_id: string
+          site_reserved: number | null
+          sku: string | null
+          status: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cause?: string | null
+          cause_quantity?: number | null
+          checked_at?: string
+          difference?: number | null
+          olist_product_id?: string | null
+          olist_reservado?: number | null
+          olist_saldo?: number | null
+          reason?: string | null
+          shopify_available?: number | null
+          shopify_committed?: number | null
+          shopify_on_hand?: number | null
+          shopify_product_id?: string | null
+          shopify_variant_id: string
+          site_reserved?: number | null
+          sku?: string | null
+          status: string
+          title?: string | null
+        }
+        Update: {
+          cause?: string | null
+          cause_quantity?: number | null
+          checked_at?: string
+          difference?: number | null
+          olist_product_id?: string | null
+          olist_reservado?: number | null
+          olist_saldo?: number | null
+          reason?: string | null
+          shopify_available?: number | null
+          shopify_committed?: number | null
+          shopify_on_hand?: number | null
+          shopify_product_id?: string | null
+          shopify_variant_id?: string
+          site_reserved?: number | null
+          sku?: string | null
+          status?: string
+          title?: string | null
+        }
+        Relationships: []
+      }
+      stock_corrections: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          done_at: string | null
+          id: string
+          olist_value: number | null
+          origin: string
+          reason: string | null
+          shopify_variant_id: string
+          sku: string | null
+          status: string
+          value_after: number
+          value_before: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          olist_value?: number | null
+          origin: string
+          reason?: string | null
+          shopify_variant_id: string
+          sku?: string | null
+          status: string
+          value_after: number
+          value_before: number
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          done_at?: string | null
+          id?: string
+          olist_value?: number | null
+          origin?: string
+          reason?: string | null
+          shopify_variant_id?: string
+          sku?: string | null
+          status?: string
+          value_after?: number
+          value_before?: number
+        }
+        Relationships: []
+      }
+      stock_settings: {
+        Row: {
+          balance_field: string | null
+          cancel_twins_enabled: boolean
+          cancel_twins_enabled_at: string | null
+          fix_enabled: boolean
+          id: boolean
+          read_enabled: boolean
+          run_lock_until: string | null
+          sweep_cursor: string | null
+          sweep_finished_at: string | null
+          sweep_rounds: number
+          sweep_started_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          balance_field?: string | null
+          cancel_twins_enabled?: boolean
+          cancel_twins_enabled_at?: string | null
+          fix_enabled?: boolean
+          id?: boolean
+          read_enabled?: boolean
+          run_lock_until?: string | null
+          sweep_cursor?: string | null
+          sweep_finished_at?: string | null
+          sweep_rounds?: number
+          sweep_started_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          balance_field?: string | null
+          cancel_twins_enabled?: boolean
+          cancel_twins_enabled_at?: string | null
+          fix_enabled?: boolean
+          id?: boolean
+          read_enabled?: boolean
+          run_lock_until?: string | null
+          sweep_cursor?: string | null
+          sweep_finished_at?: string | null
+          sweep_rounds?: number
+          sweep_started_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       subscriber_category_margins: {
         Row: {
           category_id: string
@@ -2552,6 +2714,7 @@ export type Database = {
         }
       }
       claim_sales_order: { Args: { p_id: string }; Returns: boolean }
+      claim_stock_audit_run: { Args: { p_seconds: number }; Returns: boolean }
       consume_checkout_rate_limit: {
         Args: {
           p_key_hash: string
@@ -2624,6 +2787,10 @@ export type Database = {
         Returns: undefined
       }
       invoke_payment_reconciliation: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      invoke_stock_audit: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
@@ -2706,6 +2873,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      start_stock_sweep: { Args: Record<PropertyKey, never>; Returns: string }
       validate_referral_code: { Args: { _code: string }; Returns: boolean }
     }
     Enums: {

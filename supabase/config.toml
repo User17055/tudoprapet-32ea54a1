@@ -46,3 +46,7 @@ verify_jwt = false
 # Fila de preço de venda do site -> Olist: service role, x-cron-worker-token ou admin (validados no código).
 [functions.olist-price-push]
 verify_jwt = false
+
+# Conferência de estoque Olist x Shopify: service role, x-cron-worker-token ou admin (validados no código).
+[functions.stock-audit]
+verify_jwt = false

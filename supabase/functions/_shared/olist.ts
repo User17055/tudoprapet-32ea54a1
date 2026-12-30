@@ -11,6 +11,7 @@ import {
 // continuam exportadas daqui para quem já importava de olist.ts.
 export { isOlistRateLimitError, normalizeSku, OlistRateLimitError, roundMoney };
 export type { OlistProductPrice };
+import { checkImportedTwins, type TwinCheckResult, type TwinOrderView } from "./franchise-twin.ts";
 
 export const OLIST_PRODUCTS_SEARCH_URL = "https://api.tiny.com.br/api2/produtos.pesquisa.php";
 export const OLIST_ORDER_CREATE_URL = "https://api.tiny.com.br/api2/pedido.incluir.php";
@@ -563,36 +564,51 @@ export async function ensureOlistOrderApproved(orderId: string, token: string): 
   return true;
 }
 
-export interface ImportedTwinCheck {
-  /** Cópias importadas encontradas (sem nota, sem conta, em aberto). */
-  twins: OlistCreatedOrder[];
-  cancelled: string[];
+export type { TwinCheckResult, TwinFinding } from "./franchise-twin.ts";
+
+/** Pedido como as regras da cópia de franquia precisam (pedido.obter). */
+export async function getOlistOrderTwinView(id: string, token: string): Promise<TwinOrderView> {
+  const payload = await olistPost(OLIST_ORDER_GET_URL, token, { id });
+  const order = payload?.retorno?.pedido;
+  if (!order?.id) throw lookupError(payload);
+  return {
+    id: String(order.id),
+    number: String(order.numero ?? order.id),
+    externalReference: String(order.numero_ecommerce || order.ecommerce?.numeroPedidoEcommerce || "").trim(),
+    situation: String(order.situacao || "").trim(),
+    createdBySite: String(order.obs || "").includes(FRANCHISE_ORDER_MARKER),
+    invoiceId: normalizeOlistId(order.id_nota_fiscal),
+    cpfCnpj: String(order.cliente?.cpf_cnpj || "").replace(/\D/g, ""),
+    items: (order.itens ?? []).map((entry: any) => {
+      const item = entry?.item ?? entry;
+      return {
+        sku: String(item?.codigo || "").trim(),
+        description: String(item?.descricao || "").trim(),
+        quantity: Number(item?.quantidade) || 0,
+      };
+    }),
+  };
 }
 
 /**
  * A integração Shopify da Olist às vezes importa de novo um pedido que o site
- * já criou. A cópia fica "em aberto", sem nota e sem conta. Só cancela quando
- * `cancel` é true (OLIST_CANCEL_IMPORTED_TWINS); senão apenas aponta.
+ * já criou, e a cópia baixa o estoque pela segunda vez. Aponta a cópia com o
+ * motivo e só cancela com `cancel` true (stock_settings.cancel_twins_enabled)
+ * E todas as regras de franchise-twin.ts verdadeiras, lidas na hora.
  */
-export async function findImportedTwinOrders(
-  externalReference: string,
+export function findImportedTwinOrders(
   siteOrderId: string,
   token: string,
   cancel: boolean,
-): Promise<ImportedTwinCheck> {
-  const result: ImportedTwinCheck = { twins: [], cancelled: [] };
-  for (const order of await listOlistOrdersByEcommerceNumber(externalReference, token)) {
-    if (order.id === siteOrderId) continue;
-    const origin = await getOlistOrderOrigin(order.id, token);
-    if (origin.createdBySite || origin.invoiceId || !isOpenOlistSituation(origin.situation)) continue;
-    if ((await listOlistReceivablesByOrigin(order.id, token)).length) continue;
-    result.twins.push(order);
-    if (cancel) {
-      await olistPost(OLIST_ORDER_STATUS_URL, token, { id: order.id, situacao: "cancelado" });
-      result.cancelled.push(order.id);
-    }
-  }
-  return result;
+): Promise<TwinCheckResult> {
+  return checkImportedTwins(siteOrderId, cancel, {
+    listByEcommerceNumber: (reference) => listOlistOrdersByEcommerceNumber(reference, token),
+    getOrder: (id) => getOlistOrderTwinView(id, token),
+    countReceivables: async (orderId) => (await listOlistReceivablesByOrigin(orderId, token)).length,
+    cancelOrder: async (id) => {
+      await olistPost(OLIST_ORDER_STATUS_URL, token, { id, situacao: "cancelado" });
+    },
+  });
 }
 
 /**
@@ -1517,13 +1533,13 @@ export async function getOlistProductPrice(id: string, token: string): Promise<O
 const OLIST_SKU_SEARCH_MAX_PAGES = 3;
 
 /**
- * Produtos cujo código é EXATAMENTE o SKU (normalizeSku). Mais de um = SKU
- * repetido na Olist: quem chama não pode escolher um deles para gravar.
+ * Produtos cujo código é EXATAMENTE o SKU (normalizeSku), com o tipo de
+ * variação (N normal, P pai, V variação). Mais de um = SKU repetido na Olist.
  */
-export async function findOlistProductsBySku(sku: string, token: string): Promise<OlistProductPrice[]> {
+export async function findOlistCatalogProductsBySku(sku: string, token: string): Promise<OlistCatalogProduct[]> {
   const wanted = normalizeSku(sku);
   if (!wanted) return [];
-  const found = new Map<string, OlistProductPrice>();
+  const found = new Map<string, OlistCatalogProduct>();
   for (let page = 1; ; page++) {
     const payload = await olistPost(OLIST_PRODUCTS_SEARCH_URL, token, {
       pesquisa: sku.trim(),
@@ -1531,7 +1547,7 @@ export async function findOlistProductsBySku(sku: string, token: string): Promis
     });
     if (payload?.retorno?.status !== "OK") break;
     for (const entry of payload.retorno.produtos ?? []) {
-      const product = toOlistProductPrice(entry?.produto ?? entry);
+      const product = parseOlistCatalogProduct(entry?.produto ?? entry);
       if (product && normalizeSku(product.sku) === wanted) found.set(product.id, product);
     }
     const totalPages = Number(payload.retorno.numero_paginas) || 1;
@@ -1541,6 +1557,15 @@ export async function findOlistProductsBySku(sku: string, token: string): Promis
     }
   }
   return [...found.values()];
+}
+
+/**
+ * Produtos cujo código é EXATAMENTE o SKU (normalizeSku). Mais de um = SKU
+ * repetido na Olist: quem chama não pode escolher um deles para gravar.
+ */
+export async function findOlistProductsBySku(sku: string, token: string): Promise<OlistProductPrice[]> {
+  return (await findOlistCatalogProductsBySku(sku, token))
+    .map(({ variationType: _variationType, ...product }) => product);
 }
 
 /**
@@ -1595,4 +1620,57 @@ export async function updateOlistSalePrice(id: string, price: number, token: str
   const records = (Array.isArray(raw) ? raw : raw ? [raw] : []).map((entry: any) => entry?.registro ?? entry);
   const record = records.find((entry: any) => String(entry?.id ?? "") === productId);
   if (!record || record.status !== "OK") throw new Error(responseErrors(payload));
+}
+
+// ---------------------------------------------------------------------------
+// Estoque (30/12/2026): SÓ LEITURA. Nada no site grava estoque na Olist.
+// ---------------------------------------------------------------------------
+
+export const OLIST_PRODUCT_STOCK_URL = "https://api.tiny.com.br/api2/produto.obter.estoque.php";
+
+export interface OlistStock {
+  id: string;
+  sku: string;
+  name: string;
+  saldo: number;
+  saldoReservado: number;
+  depositos: Array<{ nome: string; desconsiderar: boolean; saldo: number | null }>;
+}
+
+function strictNumber(value: unknown): number | null {
+  if (value === null || value === undefined || typeof value === "boolean") return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * Saldo de um produto (`produto.obter.estoque`). Resposta sem saldo numérico é
+ * ERRO, nunca zero: um zero inventado viraria "diferença" e, com a correção
+ * ligada, zeraria o estoque da Shopify.
+ */
+export async function getOlistStock(id: string, token: string): Promise<OlistStock> {
+  const payload = await olistPost(OLIST_PRODUCT_STOCK_URL, token, { id: String(id) });
+  if (payload?.retorno?.status !== "OK") throw lookupError(payload);
+  const product = payload.retorno.produto;
+  const saldo = strictNumber(product?.saldo);
+  if (!product || saldo === null) throw new Error("A Olist respondeu sem o saldo do produto");
+  const rawDeposits = Array.isArray(product.depositos) ? product.depositos : [];
+  return {
+    id: String(product.id ?? id),
+    sku: String(product.codigo ?? "").trim(),
+    name: String(product.nome ?? "").trim(),
+    saldo,
+    // Reservado ausente = nada reservado; é o saldo que não pode faltar.
+    saldoReservado: strictNumber(product.saldoReservado) ?? 0,
+    depositos: rawDeposits.map((entry: any) => {
+      const deposit = entry?.deposito ?? entry;
+      return {
+        nome: String(deposit?.nome ?? "").trim(),
+        desconsiderar: String(deposit?.desconsiderar ?? "").trim().toUpperCase() === "S",
+        saldo: strictNumber(deposit?.saldo),
+      };
+    }),
+  };
 }

@@ -137,10 +137,22 @@ function schedulePricePush(serviceRole: string) {
       await response.text().catch(() => "");
       if (!response.ok) console.error("Fila de preço da Olist recusada:", response.status);
     }).catch(() => console.error("Falha isolada na fila de preço da Olist"));
+    // Leitura de estoque: só depois que a fila de preços terminou (ela tem
+    // prioridade). Responde na hora e trabalha sozinha; também isolada.
+    const stockTask = task.then(() =>
+      fetch(`${Deno.env.get("SUPABASE_URL")!}/functions/v1/stock-audit`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${serviceRole}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "run", source: "olist-sales-sync" }),
+      })
+    ).then(async (response) => {
+      await response.text().catch(() => "");
+      if (!response.ok) console.error("Leitura de estoque recusada:", response.status);
+    }).catch(() => console.error("Falha isolada na leitura de estoque"));
     const runtime = (globalThis as unknown as {
       EdgeRuntime?: { waitUntil(value: Promise<unknown>): void };
     }).EdgeRuntime;
-    runtime?.waitUntil(task);
+    runtime?.waitUntil(stockTask);
   } catch {
     console.error("Falha isolada na fila de preço da Olist");
   }
