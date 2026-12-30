@@ -36,12 +36,6 @@
 
 ## Em andamento (30/12/2026)
 - [x] Correção urgente sameTwinItems: SKU ausente, quantidades inválidas e listas vazias rejeitados; 59 testes de estoque e 6 de cópias passaram, tipos OK; somente olist-reconcile-franchise publicada e versão 2026-12-30.3 confirmada sem executar cancelamentos nem alterar chaves.
-- [ ] Preço de venda site → Olist: fechar testes, tsc ("Cannot find name 'Deno'" em _shared/olist.ts via src/test/olistPricePush.test.ts) e commit. Funções e site NÃO publicados.
-- [ ] Estoque Olist = Shopify (tudo desligado, sem publicar o site):
-  - [ ] migration stock_settings / stock_checks / stock_corrections + start_stock_sweep() / invoke_stock_audit()
-  - [ ] _shared/olist.ts: getOlistStock
-  - [ ] função stock-audit (leitura, rodada normal, varredura inicial)
-  - [ ] cópia de franquia: chave em stock_settings.cancel_twins_enabled e regras a/b/c antes de cancelar
-  - [ ] correção de saldo na Shopify (inventorySetQuantities) + voltar ao saldo anterior
-  - [ ] Admin > Estoque
-  - [ ] testes, AGENTS.md, docs/olist-pedidos-franquias.md
+- [x] Preço de venda site → Olist: testes e tsc fechados; envio ligado em produção pelo usuário.
+- [x] Estoque Olist = Shopify: migration, getOlistStock, stock-audit, regras da cópia de franquia, correção na Shopify, Admin > Estoque, testes, AGENTS.md e docs. Site não publicado.
+- [ ] Estoque — pendências de backend para a tela (não criadas a pedido): total de produtos da leitura completa ("X de N"); motivo da última rodada (olist_sync_state não é legível pelo admin).

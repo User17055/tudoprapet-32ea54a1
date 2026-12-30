@@ -25,9 +25,10 @@ Shopify "pendentes" como "Em aberto" e, em 18/11/2026, criou cópias (pedidos
 728 e 730). A API não aceita vincular o pedido à integração (`id_ecommerce` da
 integração devolve o erro 31). Por isso a conciliação procura a cópia (mesmo
 número, em aberto, sem nota, sem conta e sem a marca "Pedido de franquia
-TudoPraPet" em `obs`) e a aponta na Revisão Olist; com
-`OLIST_CANCEL_IMPORTED_TWINS=true` ela cancela a cópia. A busca do pedido do
-site nunca reaproveita a cópia importada.
+TudoPraPet" em `obs`) e a aponta na Revisão Olist; com a chave
+`stock_settings.cancel_twins_enabled` ligada ela cancela a cópia, seguindo as
+regras da seção "Estoque: Olist e Shopify". A busca do pedido do site nunca
+reaproveita a cópia importada.
 
 Os itens do pedido e da NF-e usam o custo salvo em `product_costs`, capturado no
 snapshot do checkout. Quando o preço cobrado da franquia for maior que o custo,
@@ -55,8 +56,9 @@ npx supabase secrets set OLIST_RESALE_NATURE_OPERATION_ID="id-revenda-na-olist"
 npx supabase secrets set OLIST_FINAL_CONSUMPTION_NATURE_OPERATION_ID="id-consumo-final-na-olist"
 ```
 
-Opcional: `OLIST_CANCEL_IMPORTED_TWINS="true"` faz a conciliação cancelar a
-cópia que a integração Shopify importar de um pedido de franquia. Desligado, a
+O secret `OLIST_CANCEL_IMPORTED_TWINS` **não vale mais** (pode ser apagado): o
+cancelamento da cópia importada passou a ser a chave
+`stock_settings.cancel_twins_enabled`, ligada em Admin > Estoque. Desligada, a
 cópia só aparece na Revisão Olist para cancelamento manual.
 
 `OLIST_FRANCHISE_PAYMENT_METHOD` usa `boleto` por padrão. O valor é normalizado para minúsculas antes de ser enviado à Olist.
@@ -142,3 +144,77 @@ trava atômica no banco. A emissão também tem uma trava própria compartilhada
 o conciliador. Apenas o vencedor chama a Olist; uma trava abandonada é retomada
 depois de dez minutos. Isso impede pedidos e NF-e duplicados quando o cliente
 repete a confirmação ou quando checkout e cron executam ao mesmo tempo.
+
+## Estoque: Olist e Shopify
+
+**A Olist manda no saldo.** A integração nativa da Olist continua ligada e grava
+o saldo na Shopify em valor absoluto. O site **nunca grava estoque na Olist**.
+Dois casos erravam o saldo e são tratados aqui: a cópia importada do pedido de
+franquia baixava o estoque pela segunda vez, e uma reserva da Shopify que vence
+depois de a Olist gravar o saldo somava unidades que não existem.
+
+### Chaves (tabela `stock_settings`, uma linha; tudo nasce desligado)
+
+| Chave | O que faz |
+| --- | --- |
+| `read_enabled` | Lê o saldo da Olist e da Shopify e registra as diferenças em `stock_checks`. Não grava nada. |
+| `cancel_twins_enabled` | Cancela na Olist a cópia importada de um pedido de franquia. Substitui o secret `OLIST_CANCEL_IMPORTED_TWINS`. |
+| `fix_enabled` | Corrige sozinho, na Shopify, a sobra deixada por reserva vencida. Exige `balance_field`. |
+| `balance_field` | Qual número da Olist vale como saldo: `saldo` (físico) ou `disponivel` (saldo menos reservado). |
+
+As chaves ficam na tabela, não em secrets, e são alteradas em Admin > Estoque
+(ação `settings` da function `stock-audit`). Admin lê; só a service role grava.
+
+### Leitura (`stock-audit`)
+
+Só lê a Olist e a Shopify. O produto é achado pelo SKU exato; produto com
+variações casa pela variação, nunca pelo pai. Sem SKU, sem par ou SKU repetido
+só fica registrado. A Shopify é lida antes e depois da Olist: se mudou no meio,
+ou se há reserva ativa, venda recente ainda sem pedido na Olist ou cópia de
+franquia em aberto com o SKU, a situação é `aguardando`. Resposta da Olist sem
+saldo numérico é erro, nunca zero.
+
+- Rodada normal: até 8 produtos, depois da fila de preços, na rotina de 10 min.
+- Leitura completa: `start_stock_sweep()` (botão "Ler todos os produtos"); a
+  function se chama de novo por `invoke_stock_audit()` até acabar, no máximo
+  200 rodadas, uma por vez. Checkout e fila de preços têm prioridade.
+
+### Cancelamento da cópia de franquia
+
+Só cancela quando **todas** as condições valem, lidas na Olist imediatamente
+antes de cancelar:
+
+1. o pedido original (`olist_order_id`) existe, tem a marca do site e **não**
+   está cancelado;
+2. a cópia está em aberto, não tem nota nenhuma (nem rejeitada ou não
+   autorizada), não tem conta a receber e não tem a marca do site;
+3. mesmo número de e-commerce, mesmos itens e quantidades (SKU normalizado, ou
+   nome quando não há SKU) e CPF/CNPJ igual quando os dois existem. Pedido lido
+   sem itens ou com quantidade inválida nunca passa.
+
+Falhou qualquer uma, ou qualquer leitura deu erro: não cancela, só aponta na
+Revisão Olist com o motivo (`olist_twin_reason`). Depois de cancelar, relê: a
+cópia tem de estar cancelada e o original ativo; se não, registra o erro e
+desliga `cancel_twins_enabled`. Com a chave desligada, grava o motivo e se a
+cópia passaria nas regras (`olist_twin_would_cancel`), para conferir antes de
+ligar. Ao ligar, as cópias já apontadas são reconferidas em até 10 minutos.
+**Cancelamento na Olist não tem volta.**
+
+### Correção na Shopify (`stock_corrections`)
+
+A única gravação de estoque é o disponível na Shopify (`inventorySetQuantities`,
+no único local ativo). Só anda uma correção aprovada por admin ("Corrigir na
+Shopify") ou, com `fix_enabled` e `balance_field`, a sobra exata de uma reserva
+vencida. Olist e Shopify são relidas na hora; se algum valor mudou desde a
+decisão, a correção vai para revisão sem gravar. Saldo negativo na Olist nunca
+é gravado. O valor anterior fica guardado e "Voltar ao saldo anterior" só
+funciona se ninguém mexeu depois. No máximo uma correção aberta por produto.
+
+### Admin > Estoque
+
+Em Operação: resumo (iguais, com diferença, sem par, aguardando, última
+leitura, leitura completa em andamento), as três chaves e o campo de saldo,
+lista com as diferenças primeiro (filtro, busca, paginação, "Conferir de novo",
+"Corrigir na Shopify") e as correções feitas ("Voltar ao saldo anterior",
+"Recusar"). Ligar o cancelamento de cópias ou a correção automática pede
+confirmação.

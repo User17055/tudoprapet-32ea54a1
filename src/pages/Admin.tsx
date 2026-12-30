@@ -83,6 +83,7 @@ import OverviewTab from "./admin/OverviewTab";
 import AdministratorsTab from "./admin/AdministratorsTab";
 import OlistReviewTab from "./admin/OlistReviewTab";
 import ValuesTab from "./admin/ValuesTab";
+import StockTab from "./admin/StockTab";
 import CommissionsTab from "./admin/CommissionsTab";
 import DuplicatesTab from "./admin/DuplicatesTab";
 import { ProductPicker } from "@/components/admin/ProductPicker";
@@ -131,7 +132,8 @@ type SectionId =
   | "maintenance"
   | "conference"
   | "franquia"
-  | "franchise-debts";
+  | "franchise-debts"
+  | "stock";
 
 interface SectionDef {
   id: SectionId;
@@ -186,6 +188,7 @@ const NAV_GROUPS: { label: string; items: SectionDef[] }[] = [
     items: [
       { id: "retirada", label: "Retirada", description: "Validar código de retirada do cliente", icon: Package, component: RetiradaTab },
       { id: "orders", label: "Pedidos", description: "Todos os pedidos da loja e impressão de comprovante", icon: Receipt, component: OrdersTab },
+      { id: "stock", label: "Estoque", description: "Saldo da Olist comparado com a Shopify e correções", icon: Boxes, component: StockTab },
       { id: "sync", label: "Sincronização", description: "Commits da branch já publicados na main", icon: GitBranch, component: SyncTab },
       { id: "maintenance", label: "Manutenção", description: "Bloqueio temporário da loja para visitantes", icon: Wrench, component: MaintenanceTab },
     ],
